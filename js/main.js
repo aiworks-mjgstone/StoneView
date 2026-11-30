@@ -27,6 +27,10 @@
     e.preventDefault();
     var email=si.email.value.trim(),pw=si.password.value;
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)||!pw){siToast.textContent='Please enter your email and password.';siToast.classList.add('show');return;}
+    // demo admin login: no back end, so the admin account is checked here and remembered for this browser tab only
+    if(email.toLowerCase()==='admin@mjgstone.com.au'&&pw==='admin123'){try{sessionStorage.setItem('mjg-admin','1');}catch(err){}location.href='admin.html';return;}
+    // demo customer login: takes the customer to their quotes
+    if(email.toLowerCase()==='customer@example.com'&&pw==='customer123'){try{sessionStorage.setItem('mjg-customer',email.toLowerCase());}catch(err){}location.href='my-quotes.html';return;}
     siToast.textContent='Sign-in is not connected yet. Link this form to your account system to enable it.';
     siToast.classList.add('show');
   });

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My quotes | MJG Stone</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<!-- demo guard: send visitors who have not signed in as a customer back to the sign-in page -->
+<script>try{if(!sessionStorage.getItem('mjg-customer'))location.replace('signin.html');}catch(e){}</script>
+</head>
+<body id="top" class="admin-page quotes-page">
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="cursor-light" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="homepage.html" aria-label="MJG Stone home">
+      <img src="assets/logo-light.png" alt="" width="58" height="58">
+      <span class="word">MJG Stone<small>Superior Stone, Gold Coast</small></span>
+    </a>
+    <nav aria-label="Client area">
+      <ul class="menu" id="menu">
+        <li><a href="my-quotes.html" aria-current="page">My quotes</a></li>
+        <li><a href="quote.html">Request a quote</a></li>
+        <li><a href="homepage.html">View site</a></li>
+        <li class="menu-cta"><a href="signin.html" data-signout>Sign out</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="signin.html" data-signout>Sign out</a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">Menu<span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+<section class="sec admin quotes" aria-labelledby="quotes-title">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Client area</p>
+      <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
+      <p id="quotes-intro"></p>
+      <p class="admin-demo">Demo only. These are sample quotes, not real prices.</p>
+    </div>
+    <div class="quote-list" id="quote-list"></div>
+    <p class="form-note quotes-more">Planning another project? <a href="quote.html">Request a new quote</a>. Questions about a quote? <a href="contact.html">Contact the showroom</a>.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. Client area demo.</span><a href="#top">Back to top ↑</a></div></div>
+</footer>
+
+<script src="js/main.js"></script>
+<script src="js/quotes.js"></script>
+</body>
+</html>
