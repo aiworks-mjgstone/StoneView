@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 {% load static %}
+{% csrf_token %}
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
@@ -494,7 +495,9 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
       </div>
     </div>
     <div class="card rv">
-      <form id="quote-form" novalidate>
+
+      <form id="quote-form" method="post" enctype="multipart/form-data" action="{% url 'request_quote' %}">
+        {% csrf_token %}
         <div class="row2">
           <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
           <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
@@ -515,6 +518,7 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
         <button class="btn solid" type="submit" style="justify-self:start;cursor:pointer;font:inherit;font-family:var(--display)">Request a quote</button>
         <div class="toast" id="toast" role="status"></div>
       </form>
+
     </div>
   </div>
 </section>
@@ -572,11 +576,8 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
     else{fnote.classList.remove('bad');fnote.textContent=list.length?list.map(function(f){return f.name;}).join(', '):fhint;}
   });}
   form.addEventListener('submit',function(e){
-    e.preventDefault();
-    var name=form.name.value.trim(),email=form.email.value.trim();
-    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast.textContent='Please add your name and a valid email so we can reply.';toast.classList.add('show');return;}
-    toast.textContent='Thanks '+name+'. Your request is ready to send to sales@mjgstone.com.au once the form is connected to your mail handler.';
-    toast.classList.add('show');
+    var name=form.elements['name'].value.trim(),email=form.elements['email'].value.trim();
+    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){e.preventDefault();toast.textContent='Please add your name and a valid email so we can reply.';toast.classList.add('show');}
   });
 })();
 </script>

@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from .handlers import Handlers
 """Pages Redirects"""
 
@@ -18,5 +18,5 @@ def admin_dashboard(request):
 def request_quote(request):
    if request.method == "POST":
        handlers = Handlers()
-       handlers.request_quote(request)
-       return render(request, "quote_success.html")
+       handlers.request_quote(request)       
+   return redirect("home")

@@ -11,8 +11,8 @@ class Handlers():
         email = request.POST.get("email")
         project = request.POST.get("project")
         material = request.POST.get("material")
-        description = request.POST.get("description")
-        file = request.FILES.get("file")
+        description = request.POST.get("message", "")
+        file = request.FILES.get("files")
 
         # Create a new QuoteRequest object and save it to the database
         quote_request = QuoteRequest(
