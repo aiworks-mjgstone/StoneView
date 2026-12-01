@@ -325,6 +325,18 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
   .brand .word small{font-size:.75rem;letter-spacing:.14em}
   .signin-row a,.form-note a{display:inline-block;padding-block:12px}
 }
+/* success pop-up shown after a quote request is saved */
+.popup{border:1px solid var(--gold);background:var(--ink-2);color:var(--fg);padding:44px 36px 36px;width:min(460px,calc(100vw - 32px));text-align:center;box-shadow:0 30px 90px rgba(0,0,0,.7),0 0 60px var(--gold-glow)}
+.popup::backdrop{background:rgba(10,10,11,.78);backdrop-filter:blur(4px)}
+.popup[open]{animation:popup-in .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes popup-in{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.popup-icon{width:64px;height:64px;margin:0 auto 20px;border:1px solid var(--gold);border-radius:50%;display:grid;place-items:center;color:var(--gold);box-shadow:0 0 32px var(--gold-glow)}
+.popup-icon svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.popup h2{font-family:var(--display);font-weight:300;font-size:1.5rem;line-height:1.3;margin:0 0 12px}
+.popup h2 strong{font-weight:700;color:var(--gold)}
+.popup p{color:var(--muted);margin:0 0 28px;font-size:.95rem}
+.popup .btn{background:none;cursor:pointer}
+@media (prefers-reduced-motion:reduce){.popup[open]{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -541,6 +553,24 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
   <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | <span class="dev">Created by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener">TechMaverik</a></span></span><a href="#top">Back to top ↑</a></div></div>
 </footer>
 
+{% for message in messages %}{% if 'quote-success' in message.tags %}
+<dialog class="popup" id="quote-popup" aria-labelledby="quote-popup-title">
+  <div class="popup-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h2 id="quote-popup-title">Request <strong>sent successfully.</strong></h2>
+  <p>{{ message }}</p>
+  <form method="dialog"><button class="btn" autofocus>Close</button></form>
+</dialog>
+{% endif %}{% endfor %}
+<script>
+(function(){
+  // success pop-up: opened on the page load that follows a saved quote request
+  var popup=document.getElementById('quote-popup');
+  if(popup){
+    if(popup.showModal)popup.showModal();else popup.setAttribute('open','');
+    popup.addEventListener('click',function(e){if(e.target===popup)popup.close();});
+  }
+})();
+</script>
 <script>
 (function(){
   var root=document.documentElement;

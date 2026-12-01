@@ -131,6 +131,8 @@ The form on the homepage posts to `/request-quote/`. Each request is saved as on
 
 Uploaded files are stored in SharePoint at `AI Works/Website-Quote-Requests/<customer email>/`. The folder is created on the customer's first upload and reused after that. A file with a name that already exists in the folder is renamed, not overwritten. MongoDB stores only the links.
 
+After the request is saved, the visitor is redirected to the homepage and a success pop-up is shown once.
+
 If SharePoint cannot be reached, the quote request is still saved, `upload_failed` is set and the error is logged.
 
 ## Not built yet
@@ -140,7 +142,6 @@ If SharePoint cannot be reached, the quote request is still saved, `upload_faile
 - **Admin area** (`admin.html`, `admin.js`) keeps its materials and project entries in the browser's `localStorage`.
 - The customer and admin views exist in `views.py` but have no URL routes, and several links in the templates still point to static file names such as `signin.html` and `quote.html`.
 - The five-file and 10 MB limits on the quote form are checked only in the browser.
-- The user gets no confirmation message after a quote request is submitted.
 - No automated tests.
 
 ## Before going to production

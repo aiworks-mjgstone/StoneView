@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.shortcuts import redirect, render
 from .handlers import Handlers
 """Pages Redirects"""
@@ -18,5 +19,11 @@ def admin_dashboard(request):
 def request_quote(request):
    if request.method == "POST":
        handlers = Handlers()
-       handlers.request_quote(request)       
+       handlers.request_quote(request)
+       name = request.POST.get("name", "").strip()
+       messages.success(
+           request,
+           f"Thank you{', ' + name if name else ''}. Your quote request has been received and our team will be in touch shortly.",
+           extra_tags="quote-success",
+       )
    return redirect("home")
