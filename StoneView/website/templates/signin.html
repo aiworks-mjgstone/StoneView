@@ -25,18 +25,12 @@
     </a>
     <nav aria-label="Primary">
       <ul class="menu" id="menu">
-        <li><a href="homepage.html">Home</a></li>
-        <li><a href="about.html">About</a></li>
-        <li><a href="how-we-work.html">How we work</a></li>
-        <li><a href="materials.html">Materials</a></li>
-        <li><a href="kitchens-bathrooms.html">Kitchens &amp; Bathrooms</a></li>
-        <li><a href="contact.html">Contact</a></li>
+        <li><a href="{% url 'home' %}">Home</a></li>
+       
         <li class="menu-cta"><a href="signin.html" aria-current="page">Sign in</a></li>
         <li class="menu-cta"><a href="quote.html">Request a quote</a></li>
       </ul>
-    </nav>
-    <a class="btn" href="signin.html">Sign in</a>
-    <a class="btn" href="quote.html">Request a quote</a>
+    </nav>   
     <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">Menu<span></span><span></span><span></span></button>
   </div>
 </header>
@@ -64,8 +58,8 @@
         <button class="btn solid" type="submit">Sign in</button>
         <div class="toast" id="signin-toast" role="status" aria-live="polite"></div>
       </form>
-      <p class="demo-hint">Demo customer login: <b>customer@example.com</b> / <b>customer123</b><br>Demo admin login: <b>admin@mjgstone.com.au</b> / <b>admin123</b></p>
-      <p class="form-note">New to MJG Stone? <a href="quote.html">Request a quote</a> and we'll set you up.</p>
+      <!-- <p class="demo-hint">Demo customer login: <b>customer@example.com</b> / <b>customer123</b><br>Demo admin login: <b>admin@mjgstone.com.au</b> / <b>admin123</b></p>
+      <p class="form-note">New to MJG Stone? <a href="quote.html">Request a quote</a> and we'll set you up.</p> -->
     </div>
   </div>
 </section>
@@ -85,7 +79,7 @@
     <div class="fcol"><h4>Stone products</h4><ul><li><a href="materials.html">Quartz &amp; natural stone benchtops</a></li><li><a href="kitchens-bathrooms.html#kitchens">Kitchens</a></li><li><a href="kitchens-bathrooms.html#bathrooms">Bathrooms</a></li></ul></div>
     <div class="fcol"><h4>Showroom</h4><ul><li>1 Anne St, Southport QLD 4215</li><li>+61 7 5503 1288</li><li>sales@mjgstone.com.au</li></ul></div>
   </div>
-  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | <span class="dev">Website by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener">Akhil P Jacob</a></span></span><a href="#top">Back to top ↑</a></div></div>
+  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | <span class="dev">Created  by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener">TechMaverik</a></span></span><a href="#top">Back to top ↑</a></div></div>
 </footer>
 
 <script src="{% static 'js/main.js' %}"></script>
