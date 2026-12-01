@@ -14,4 +14,4 @@ class Handlers():
             "material": request.POST.get("material", ""),
             "description": request.POST.get("message", ""),
         }
-        return self.services.create_quote_request(data, request.FILES.get("files"))
+        return self.services.create_quote_request(data, request.FILES.getlist("files"))

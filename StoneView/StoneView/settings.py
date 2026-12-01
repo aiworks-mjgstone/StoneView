@@ -88,6 +88,16 @@ MONGO_URI = (
 )
 MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
 
+# SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
+# Files attached to a quote request are stored in
+# <SHAREPOINT_URL>/<SHAREPOINT_LIBRARY>/<SHAREPOINT_QUOTE_FOLDER>/<customer email>/
+SHAREPOINT_URL = os.environ["SHAREPOINT_URL"].strip().rstrip("/")
+SHAREPOINT_TENANT_ID = os.environ["TENANT_ID"].strip()
+SHAREPOINT_CLIENT_ID = os.environ["CLIENT_ID"].strip()
+SHAREPOINT_CLIENT_SECRET = os.environ["SECRET_VALUE"].strip()
+SHAREPOINT_LIBRARY = os.environ.get("SHAREPOINT_LIBRARY", "AI Works")
+SHAREPOINT_QUOTE_FOLDER = os.environ.get("SHAREPOINT_QUOTE_FOLDER", "Website-Quote-Requests")
+
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
