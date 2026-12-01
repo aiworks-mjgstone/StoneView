@@ -1,4 +1,4 @@
-from mappers import Mappers
+from .mappers import Mappers
 
 class Services():
     def __init__(self):
