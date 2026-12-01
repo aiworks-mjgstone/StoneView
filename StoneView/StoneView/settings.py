@@ -37,7 +37,6 @@ ALLOWED_HOSTS = []
 # Application definition
 
 INSTALLED_APPS = [
-    "django.contrib.contenttypes",
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "website",
@@ -74,20 +73,10 @@ MESSAGE_STORAGE = "django.contrib.messages.storage.cookie.CookieStorage"
 
 
 # Database
-# https://docs.djangoproject.com/en/5.2/ref/settings/#databases
+# No relational database: the Django ORM is not used. All data lives in MongoDB.
+DATABASES = {}
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "HOST": os.environ["PGHOST"],
-        "PORT": os.environ.get("PGPORT", "5432"),
-        "NAME": os.environ["PGDATABASE"],
-        "USER": os.environ["PGUSER"],
-        "PASSWORD": os.environ["PGPASSWORD"],
-    }
-}
-
-# MongoDB (not managed by the Django ORM - connect with pymongo using MONGO_URI)
+# MongoDB (accessed with pymongo, see website/mongo.py)
 MONGO_HOST = os.environ["MONGOHOST"]
 MONGO_PORT = int(os.environ.get("MONGOPORT", "27017"))
 MONGO_USER = os.environ["MONGOUSER"]
@@ -97,6 +86,7 @@ MONGO_URI = (
     f"mongodb://{quote_plus(MONGO_USER)}:{quote_plus(MONGO_PASSWORD)}"
     f"@{MONGO_HOST}:{MONGO_PORT}/?authSource={quote_plus(MONGO_AUTH_SOURCE)}"
 )
+MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
 
 
 # Password validation
