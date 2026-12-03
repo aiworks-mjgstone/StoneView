@@ -12,8 +12,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="{% static 'css/style.css' %}">
-<!-- demo guard: send visitors who have not signed in as a customer back to the sign-in page -->
-<script>try{if(!sessionStorage.getItem('mjg-customer'))location.replace('signin.html');}catch(e){}</script>
 </head>
 <body id="top" class="admin-page quotes-page">
 <div class="grid-bg" aria-hidden="true"></div>
@@ -28,8 +26,7 @@
     <nav aria-label="Client area">
       <ul class="menu" id="menu">
         <li><a href="my-quotes.html" aria-current="page">My quotes</a></li>
-        <li><a href="quote.html">Request a quote</a></li>
-        <li><a href="homepage.html">View site</a></li>
+        <li><a href="{% url 'home' %}">Request a quote</a></li>
         <li class="menu-cta"><a href="signin.html" data-signout>Sign out</a></li>
       </ul>
     </nav>
@@ -42,22 +39,41 @@
 <section class="sec admin quotes" aria-labelledby="quotes-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">Client area</p>
+      <p class="eyebrow">Hello, "{{customer_name}}"</p>
       <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
       <p id="quotes-intro"></p>
-      <p class="admin-demo">Demo only. These are sample quotes, not real prices.</p>
+      <p class="admin-demo">All the quotes are valid for 30 days from the date of issue.</p>
     </div>
     <div class="quote-list" id="quote-list"></div>
-    <p class="form-note quotes-more">Planning another project? <a href="quote.html">Request a new quote</a>. Questions about a quote? <a href="contact.html">Contact the showroom</a>.</p>
+    <p class="form-note quotes-more">Planning another project? <a href="{% url 'home' %}">Request a new quote</a>. Questions about a quote? <button type="button" class="link-btn" id="contact-open" aria-haspopup="dialog">Contact the showroom</button>.</p>
   </div>
 </section>
 </main>
 
 <footer>
-  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. Client area demo.</span><a href="#top">Back to top ↑</a></div></div>
+  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | Created by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener noreferrer">TechMaverik</a></span><a href="#top">Back to top ↑</a></div></div>
 </footer>
 
+<dialog class="popup" id="contact-popup" aria-labelledby="contact-popup-title">
+  <div class="popup-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 3h3l1.5 4.5-2 1.5a12 12 0 0 0 5.9 5.9l1.5-2 4.5 1.5v3a2 2 0 0 1-2.2 2A17 17 0 0 1 4.6 5.2A2 2 0 0 1 6.6 3z"/></svg></div>
+  <h2 id="contact-popup-title">Contact the <strong>showroom.</strong></h2>
+  <ul class="popup-contact">
+    <li><span>Phone</span><a href="tel:+61755031288">+61 7 5503 1288</a></li>
+    <li><span>Email</span><a href="mailto:sales@mjgstone.com.au">sales@mjgstone.com.au</a></li>
+  </ul>
+  <form method="dialog"><button class="btn" autofocus>Close</button></form>
+</dialog>
+
 <script src="{% static 'js/main.js' %}"></script>
+<script>
+(function(){
+  // contact pop-up: opened from the "Contact the showroom" link
+  var open=document.getElementById('contact-open'),popup=document.getElementById('contact-popup');
+  if(!open||!popup)return;
+  open.addEventListener('click',function(){if(popup.showModal)popup.showModal();else popup.setAttribute('open','');});
+  popup.addEventListener('click',function(e){if(e.target===popup)popup.close();});
+})();
+</script>
 <script src="{% static 'js/quotes.js' %}"></script>
 </body>
 </html>

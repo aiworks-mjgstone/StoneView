@@ -12,8 +12,6 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
 <link rel="stylesheet" href="{% static 'css/style.css' %}">
-<!-- demo guard: send visitors who have not signed in as admin back to the sign-in page -->
-<script>try{if(sessionStorage.getItem('mjg-admin')!=='1')location.replace('signin.html');}catch(e){}</script>
 </head>
 <body id="top" class="admin-page">
 <div class="grid-bg" aria-hidden="true"></div>

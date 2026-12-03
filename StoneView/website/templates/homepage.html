@@ -512,14 +512,15 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
         {% csrf_token %}
         <div class="row2">
           <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
-          <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="f-phone">Phone</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" required></div>
         </div>
         <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="f-address">Site address</label><input id="f-address" name="site_address" type="text" autocomplete="street-address"></div>
         <div class="row2">
           <div class="field"><label for="f-space">Project</label>
             <select id="f-space" name="project"><option>Kitchen benchtop</option><option>Bathroom vanity</option><option>Splashback</option><option>Wall cladding</option><option>Commercial</option><option>Other</option></select></div>
           <div class="field"><label for="f-material">Material</label>
-            <select id="f-material" name="material"><option>Not sure yet</option><option>Marble</option><option>Granite</option><option>Limestone</option><option>Quartzite</option><option>Porcelain</option><option>Engineered quartz</option></select></div>
+            <input id="f-material" name="material" type="text" placeholder="e.g. Marble, granite, or not sure yet"></div>
         </div>
         <div class="field"><label for="f-msg">Tell us about the project</label><textarea id="f-msg" name="message" placeholder="Approximate dimensions, timing, anything else we should know."></textarea></div>
         <div class="field"><label for="f-files">Plans or photos <span class="opt">(optional)</span></label>
@@ -560,10 +561,17 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
   <p>{{ message }}</p>
   <form method="dialog"><button class="btn" autofocus>Close</button></form>
 </dialog>
+{% elif 'quote-error' in message.tags %}
+<dialog class="popup" id="quote-popup" aria-labelledby="quote-popup-title">
+  <div class="popup-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 16.5v.5"/></svg></div>
+  <h2 id="quote-popup-title">Request <strong>not sent.</strong></h2>
+  <p>{{ message }}</p>
+  <form method="dialog"><button class="btn" autofocus>Close</button></form>
+</dialog>
 {% endif %}{% endfor %}
 <script>
 (function(){
-  // success pop-up: opened on the page load that follows a saved quote request
+  // result pop-up: opened on the page load that follows a quote request
   var popup=document.getElementById('quote-popup');
   if(popup){
     if(popup.showModal)popup.showModal();else popup.setAttribute('open','');
@@ -606,8 +614,8 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
     else{fnote.classList.remove('bad');fnote.textContent=list.length?list.map(function(f){return f.name;}).join(', '):fhint;}
   });}
   form.addEventListener('submit',function(e){
-    var name=form.elements['name'].value.trim(),email=form.elements['email'].value.trim();
-    if(!name||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){e.preventDefault();toast.textContent='Please add your name and a valid email so we can reply.';toast.classList.add('show');}
+    var name=form.elements['name'].value.trim(),phone=form.elements['phone'].value.trim(),email=form.elements['email'].value.trim();
+    if(!name||!phone||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){e.preventDefault();toast.textContent='Please add your name, phone number and a valid email so we can reply.';toast.classList.add('show');}
   });
 })();
 </script>
