@@ -15,6 +15,9 @@ def customer_dashboard(request):
 def admin_dashboard(request):
     return render(request, "admin.html")
 
+def request_quote_form(request):
+    return render(request, "RequestQuote.html")
+
 def signout():
     return redirect("home")
 """ Business Logic """
