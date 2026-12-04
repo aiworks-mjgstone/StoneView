@@ -26,11 +26,11 @@
     <nav aria-label="Client area">
       <ul class="menu" id="menu">
         <li><a href="my-quotes.html" aria-current="page">My quotes</a></li>
-        <li><a href="{% url 'home' %}">Request a quote</a></li>
-        <li class="menu-cta"><a href="signin.html" data-signout>Sign out</a></li>
+        <li><a href="{% url 'request_quote_form' %}">Request a quote</a></li>
+        <li class="menu-cta"><a href="{% url 'signout' %}" ></a>>Sign out</a></li>
       </ul>
     </nav>
-    <a class="btn" href="signin.html" data-signout>Sign out</a>
+    <a class="btn" href="{% url 'signout' %}" data-signout>Sign out</a>
     <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">Menu<span></span><span></span><span></span></button>
   </div>
 </header>
