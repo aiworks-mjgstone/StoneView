@@ -160,6 +160,18 @@ section{position:relative;z-index:1}
 .marquee .track span::before{content:"◆";color:var(--gold);margin-right:64px;font-size:.5rem;vertical-align:middle}
 @keyframes mq{to{transform:translateX(-50%)}}
 
+/* partner logos: two identical sets scroll left by half the track for a seamless loop */
+.logo-marquee{overflow:hidden;
+  mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.logo-track{display:flex;width:max-content;animation:mq 36s linear infinite}
+.logo-marquee:hover .logo-track,.logo-marquee:focus-within .logo-track{animation-play-state:paused}
+.partner{flex:none;display:grid;place-items:center;width:230px;height:104px;margin-right:24px;padding:22px 26px;background:#fff;border:1px solid var(--line);transition:box-shadow .3s,transform .3s}
+.partner:hover{box-shadow:0 0 32px var(--gold-glow);transform:translateY(-3px)}
+.partner img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+@media(max-width:760px){.partner{width:170px;height:84px;margin-right:16px;padding:16px 18px}}
+@media(prefers-reduced-motion:reduce){.logo-marquee{overflow-x:auto}}
+
 /* spaces */
 .spaces .wrap{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 .space{position:relative;aspect-ratio:4/5;max-width:100%;overflow:hidden;border:1px solid var(--line);isolation:isolate;display:grid;align-items:end}
@@ -189,6 +201,13 @@ section{position:relative;z-index:1}
 .process li::before{content:"0" counter(step);font-family:var(--display);font-size:2.6rem;font-weight:200;color:var(--gold);letter-spacing:-.03em;line-height:1}
 .process li h3{font-size:.92rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
 .process li p{font-size:.88rem;color:var(--muted)}
+/* step illustrations: line drawings in the page's gold accent, bled to the card edges above the step number */
+.step-pic{order:-1;margin:-36px -30px 14px;aspect-ratio:16/10;background:var(--ink-2);border-bottom:1px solid var(--line);overflow:hidden}
+.step-pic svg{display:block;width:100%;height:100%;fill:none;stroke:var(--fg);stroke-width:1.3;stroke-linejoin:round;opacity:.9;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.step-pic .g{stroke:var(--gold)}
+.step-pic .f{fill:var(--gold-glow)}
+.step-pic .t{stroke:none;fill:var(--muted);font-family:var(--display);font-size:9px;letter-spacing:.12em}
+.process li:hover .step-pic svg{transform:scale(1.05)}
 
 /* projects cta */
 .cta{position:relative;isolation:isolate;overflow:hidden;text-align:center}
@@ -466,6 +485,33 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
   </div>
 </section>
 
+<section class="sec partners" id="partners" aria-labelledby="partners-title">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <p class="eyebrow">Our suppliers</p>
+      <h2 id="partners-title">Partnering only with the best <strong>natural and engineered stone</strong> suppliers.</h2>
+    </div>
+    <div class="logo-marquee rv">
+    <div class="logo-track">
+      <a class="partner" href="https://www.caesarstone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/caesarstone.png' %}" alt="Caesarstone" width="278" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.finestone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/finestone.jpg' %}" alt="Finestone" width="308" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.smartstone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/smartstone.jpg' %}" alt="Smartstone" width="467" height="111" loading="lazy"></a>
+      <a class="partner" href="https://www.cdkstone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/cdk-stone.jpg' %}" alt="CDK Stone" width="246" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.wk.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/wk-stone.png' %}" alt="WK Stone" width="276" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.stoneambassador.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/stone-ambassador.png' %}" alt="Stone Ambassador" width="1024" height="136" loading="lazy"></a>
+      <a class="partner" href="https://www.ydlstone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/ydl-stone.png' %}" alt="YDL Stone" width="472" height="107" loading="lazy"></a>
+      <a class="partner" href="https://www.caesarstone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/caesarstone.png' %}" alt="" width="278" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.finestone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/finestone.jpg' %}" alt="" width="308" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.smartstone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/smartstone.jpg' %}" alt="" width="467" height="111" loading="lazy"></a>
+      <a class="partner" href="https://www.cdkstone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/cdk-stone.jpg' %}" alt="" width="246" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.wk.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/wk-stone.png' %}" alt="" width="276" height="60" loading="lazy"></a>
+      <a class="partner" href="https://www.stoneambassador.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/stone-ambassador.png' %}" alt="" width="1024" height="136" loading="lazy"></a>
+      <a class="partner" href="https://www.ydlstone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/ydl-stone.png' %}" alt="" width="472" height="107" loading="lazy"></a>
+    </div>
+    </div>
+  </div>
+</section>
+
 <section class="sec process" aria-labelledby="proc-title">
   <div class="wrap">
     <div class="sec-head rv">
@@ -473,10 +519,22 @@ main>.sec:first-child{padding-top:calc(var(--nav-h) + 70px)}
       <h2 id="proc-title">A friendly, passionate team to <strong>guide you through.</strong></h2>
     </div>
     <ol class="rv">
-      <li><h3>Consult</h3><p>Visit the Southport showroom or send your plans. We talk through material, edge profile and budget.</p></li>
-      <li><h3>Template</h3><p>We measure on site with digital templating for an exact fit to your cabinetry.</p></li>
-      <li><h3>Fabricate</h3><p>Slabs are cut and polished wet on high-tech machinery, checked by the owner before leaving the factory.</p></li>
-      <li><h3>Install</h3><p>Professional fitting and installation at a price point everyone can afford.</p></li>
+      <li><div class="step-pic" aria-hidden="true"><svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet"><path d="M24 112H216"/><rect x="40" y="112" width="160" height="22"/>
+<circle cx="62" cy="54" r="11"/><path d="M40 112V92a22 22 0 0 1 44 0v20"/>
+<circle cx="178" cy="54" r="11"/><path d="M156 112V92a22 22 0 0 1 44 0v20"/>
+<g class="g"><rect class="f" x="92" y="96" width="16" height="16"/><rect x="112" y="96" width="16" height="16"/><rect x="132" y="96" width="16" height="16"/>
+<path d="M98 30h44a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4h-16l-6 8-6-8H98a4 4 0 0 1-4-4V34a4 4 0 0 1 4-4z"/><path d="M104 40h32M104 48h20"/></g></svg></div><h3>Consult</h3><p>Visit the Southport showroom or send your plans. We talk through material, edge profile and budget.</p></li>
+      <li><div class="step-pic" aria-hidden="true"><svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet"><path d="M44 44H204V82H104V122H44Z"/><rect x="134" y="52" width="44" height="22" rx="3" stroke-dasharray="4 4"/>
+<g class="g"><path d="M44 28H204M44 22v12M204 22v12M28 44V122M22 44h12M22 122h12M104 136H44M104 130v12M44 130v12"/>
+<circle class="f" cx="104" cy="82" r="4"/><path d="M104 70v24M92 82h24"/></g>
+<g class="t"><text x="124" y="22" text-anchor="middle">3200</text><text x="74" y="148" text-anchor="middle">600</text></g></svg></div><h3>Template</h3><p>We measure on site with digital templating for an exact fit to your cabinetry.</p></li>
+      <li><div class="step-pic" aria-hidden="true"><svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet"><rect x="30" y="98" width="180" height="14"/><path d="M52 112v24M188 112v24M40 136h160"/>
+<path d="M120 38V18h76"/><path d="M82 76a38 38 0 0 1 76 0z"/>
+<g class="g"><circle cx="120" cy="76" r="30" stroke-dasharray="5 4"/><circle cx="120" cy="76" r="24"/><circle class="f" cx="120" cy="76" r="5"/>
+<path d="M162 86l12-5M164 94l14-1M78 86l-12-5M76 94l-14-1" stroke-linecap="round"/></g></svg></div><h3>Fabricate</h3><p>Slabs are cut and polished wet on high-tech machinery, checked by the owner before leaving the factory.</p></li>
+      <li><div class="step-pic" aria-hidden="true"><svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet"><rect x="40" y="88" width="160" height="46"/><path d="M93 88v46M147 88v46M84 102v10M102 102v10M156 102v10M30 140h180"/>
+<g class="g"><rect class="f" x="32" y="62" width="176" height="10"/><rect x="96" y="40" width="48" height="9" rx="2"/><circle cx="120" cy="44.5" r="2.5"/>
+<path d="M62 22v26M56 41l6 7 6-7M178 22v26M172 41l6 7 6-7M62 76v8M178 76v8" stroke-linecap="round"/></g></svg></div><h3>Install</h3><p>Professional fitting and installation at a price point everyone can afford.</p></li>
     </ol>
   </div>
 </section>

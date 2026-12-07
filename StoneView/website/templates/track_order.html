@@ -41,7 +41,7 @@
     <div class="card rv">
       <p class="eyebrow"></p>
       <h1 id="track-title">Track your <strong>MJG Stone order.</strong></h1>
-      <p>Enter your email and quote number to check on your quote, your template booking and your install date.</p>
+      <p>Enter your email and customer number to check on your quote, your template booking and your install date.</p>
       <form id="track-form" method="post" action="{% url 'customer_dashboard' %}" novalidate>
         {% csrf_token %}
         <div class="field">
@@ -49,8 +49,8 @@
           <input id="to-email" name="email" type="email" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="to-quote">Quote number</label>
-          <input id="to-quote" name="quote_number" type="text" autocomplete="off" required>
+          <label for="to-customer">Customer number</label>
+          <input id="to-customer" name="customer_number" type="text" autocomplete="off" required>
         </div>
         <button class="btn solid" type="submit">Track My Order</button>
         <div class="toast" id="track-toast" role="status" aria-live="polite"></div>
