@@ -13,6 +13,10 @@ def signin(request):
     return render(request, "signin.html")
 
 
+def track_order(request):
+    return render(request, "track_order.html")
+
+
 def customer_dashboard(request):
     return render(request, "customer.html", {"customer_name": "Jacob"})
 

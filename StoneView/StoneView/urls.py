@@ -4,6 +4,7 @@ from website import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("signin/", views.signin, name="signin"),
+    path("track-order/", views.track_order, name="track_order"),
     path("signout/", views.signout, name="signout"),
     path("request-quote/", views.request_quote, name="request_quote"),
     path("request-quote-form/", views.request_quote_form, name="request_quote_form"),
