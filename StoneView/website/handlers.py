@@ -50,3 +50,14 @@ class Handlers():
         if not data["email"] or not data["phone"]:
             return None
         return self.services.find_customer(data["email"], data["phone"])
+
+    def customer_quotes(self, customer):
+        """Returns (quotes, pdfs_unavailable) for the signed-in customer."""
+        return self.services.customer_quotes(int(customer["customer_id"]))
+
+    def customer_quote(self, customer, quote_id):
+        """One of the signed-in customer's quotes, or None if it is not theirs."""
+        return self.services.customer_quote(int(customer["customer_id"]), quote_id)
+
+    def open_quote_pdf(self, quote):
+        return self.services.open_quote_pdf(quote)

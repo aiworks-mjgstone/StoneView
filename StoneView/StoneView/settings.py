@@ -116,6 +116,16 @@ SHAREPOINT_LIBRARY = os.environ.get("SHAREPOINT_LIBRARY", "AI Works")
 SHAREPOINT_QUOTE_FOLDER = os.environ.get(
     "SHAREPOINT_QUOTE_FOLDER", "Website-Quote-Requests"
 )
+# Finished quote PDFs are stored by the quoting system in
+# <SHAREPOINT_LIBRARY>/<this folder>/<customer name> - <customer id>/<quote name>_<quote id>_rev<n>.pdf
+SHAREPOINT_GENERATED_QUOTES_FOLDER = os.environ.get(
+    "SHAREPOINT_GENERATED_QUOTES_FOLDER", "Quotes Generated"
+)
+
+# A quote can be opened for this many days after it is issued
+QUOTE_VALID_DAYS = 30
+# Expiry is judged by the date at the showroom, not the server's clock
+BUSINESS_TIME_ZONE = "Australia/Brisbane"
 
 
 # Password validation

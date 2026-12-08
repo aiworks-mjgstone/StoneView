@@ -20,3 +20,22 @@ class Mappers():
                 " WHERE lower(trim(email)) = %s ORDER BY customer_id",
                 (email.strip().lower(),),
             ).fetchall()
+
+    QUOTE_COLUMNS = "quote_id, quote_name, status, revision, created_date"
+
+    def find_quotes_by_customer(self, customer_id):
+        """The customer's quotes in PostgreSQL, newest first."""
+        with get_connection() as connection:
+            return connection.execute(
+                f"SELECT {self.QUOTE_COLUMNS} FROM quote_details WHERE customer_id = %s"
+                " ORDER BY created_date DESC NULLS LAST, quote_id DESC",
+                (customer_id,),
+            ).fetchall()
+
+    def find_quote(self, customer_id, quote_id):
+        """One quote, only if it belongs to the customer."""
+        with get_connection() as connection:
+            return connection.execute(
+                f"SELECT {self.QUOTE_COLUMNS} FROM quote_details WHERE customer_id = %s AND quote_id = %s",
+                (customer_id, quote_id),
+            ).fetchone()

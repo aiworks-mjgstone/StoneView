@@ -101,3 +101,54 @@ def upload_quote_files(email, files):
         response.raise_for_status()
         links.append(response.json()["webUrl"])
     return links
+
+
+# Generated quote PDFs are named <quote name>_<quote id>_rev<revision>.pdf
+_QUOTE_FILE = re.compile(r"_(\d+)_rev(\d+)\.pdf$", re.IGNORECASE)
+
+
+def _children(drive_id, path):
+    """Lists a folder's items; an absent folder is treated as empty."""
+    items = []
+    url = f"{GRAPH}/drives/{drive_id}/root:/{quote(path)}:/children"
+    params = {"$top": 200, "$select": "id,name,folder,file"}
+    while url:
+        response = requests.get(url, headers=_headers(), params=params, timeout=TIMEOUT)
+        if response.status_code == 404:
+            return []
+        response.raise_for_status()
+        payload = response.json()
+        items.extend(payload["value"])
+        # The next-page link already carries the query
+        url, params = payload.get("@odata.nextLink"), None
+    return items
+
+
+def list_generated_quotes(customer_id):
+    """Finds the customer's quote PDFs. Returns {quote_id: {revision: {"id", "name"}}}."""
+    drive_id = _get_drive_id()
+    root = settings.SHAREPOINT_GENERATED_QUOTES_FOLDER
+    # The folder is "<customer name> - <customer id>"; only the id is relied on
+    suffix = f" - {customer_id}"
+    found = {}
+    for folder in _children(drive_id, root):
+        if "folder" not in folder or not folder["name"].endswith(suffix):
+            continue
+        for item in _children(drive_id, f"{root}/{folder['name']}"):
+            match = _QUOTE_FILE.search(item["name"])
+            if "file" in item and match:
+                quote_id, revision = int(match.group(1)), int(match.group(2))
+                found.setdefault(quote_id, {})[revision] = {"id": item["id"], "name": item["name"]}
+    return found
+
+
+def open_file(item_id):
+    """Starts downloading a file; the caller streams and closes the response."""
+    response = requests.get(
+        f"{GRAPH}/drives/{_get_drive_id()}/items/{item_id}/content",
+        headers=_headers(),
+        stream=True,
+        timeout=120,
+    )
+    response.raise_for_status()
+    return response

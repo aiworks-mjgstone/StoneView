@@ -20,13 +20,13 @@
 
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="homepage.html" aria-label="MJG Stone home">
+    <a class="brand" href="{% url 'home' %}" aria-label="MJG Stone home">
       <img src="{% static 'images/logo-light.png' %}" alt="" width="58" height="58">
       <span class="word">MJG Stone<small>Superior Stone, Gold Coast</small></span>
     </a>
     <nav aria-label="Client area">
       <ul class="menu" id="menu">
-        <li><a href="my-quotes.html" aria-current="page">My quotes</a></li>
+        <li><a href="{% url 'customer_dashboard' %}" aria-current="page">My quotes</a></li>
         <li><a href="{% url 'request_quote_form' %}">Request a quote</a></li>
         <li class="menu-cta"><a href="{% url 'signout' %}" data-signout>Sign out</a></li>
       </ul>
@@ -42,10 +42,36 @@
     <div class="sec-head">
       <p class="eyebrow">Hello, {{ customer_name }}</p>
       <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
-      <p id="quotes-intro"></p>
-      <p class="admin-demo">All the quotes are valid for 30 days from the date of issue.</p>
+      <p class="admin-demo">Quotes are valid for 30 days from the date of issue. Once a quote has expired it can no longer be opened.</p>
     </div>
-    <div class="quote-list" id="quote-list"></div>
+    {% if pdfs_unavailable %}<p class="quote-notice" role="status">Your quote documents cannot be loaded right now. Please try again in a few minutes.</p>{% endif %}
+    <div class="quote-list" id="quote-list">
+      {% for quote in quotes %}
+      <article class="quote{% if quote.expired %} is-expired{% endif %}"{% if quote.expired %} aria-disabled="true"{% endif %}>
+        <div class="quote-main">
+          <span class="quote-id">Quote #{{ quote.quote_id }}{% if quote.revision %} · Revision {{ quote.revision }}{% endif %}</span>
+          <h2>{% if quote.can_open %}<a href="{% url 'quote_pdf' quote.quote_id %}" target="_blank" rel="noopener">{{ quote.name }}</a>{% else %}{{ quote.name }}{% endif %}</h2>
+          <p>{% if quote.issued %}Issued {{ quote.issued|date:"j F Y" }} · {% if quote.expired %}Expired on{% else %}Valid until{% endif %} {{ quote.valid_until|date:"j F Y" }}{% else %}Issue date not recorded{% endif %}</p>
+        </div>
+        {% if quote.expired %}
+        <span class="quote-status s-expired">Expired</span>
+        <p class="quote-actions quote-hint">This quote has expired. Contact the showroom for an updated quote.</p>
+        {% else %}
+        <span class="quote-days">{% if quote.days_left == 0 %}Expires today{% elif quote.days_left %}{{ quote.days_left }} day{{ quote.days_left|pluralize }} left{% else %}Valid{% endif %}</span>
+        {% if quote.can_open %}
+        <div class="quote-actions">
+          <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}" target="_blank" rel="noopener">View quote</a>
+          <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}?download=1" download>Download PDF</a>
+        </div>
+        {% else %}
+        <p class="quote-actions quote-hint">{% if pdfs_unavailable %}Document unavailable right now.{% else %}The PDF for this quote is not ready yet.{% endif %}</p>
+        {% endif %}
+        {% endif %}
+      </article>
+      {% empty %}
+      <p class="cat-empty">You have no quotes yet. Request a quote and it will appear here.</p>
+      {% endfor %}
+    </div>
     <p class="form-note quotes-more">Planning another project? <a href="{% url 'home' %}">Request a new quote</a>. Questions about a quote? <button type="button" class="link-btn" id="contact-open" aria-haspopup="dialog">Contact the showroom</button>.</p>
   </div>
 </section>
@@ -67,6 +93,5 @@
 
 <script src="{% static 'js/main.js' %}"></script>
 <script src="{% static 'js/customer.js' %}"></script>
-<script src="{% static 'js/quotes.js' %}"></script>
 </body>
 </html>
