@@ -73,8 +73,25 @@ MESSAGE_STORAGE = "django.contrib.messages.storage.cookie.CookieStorage"
 
 
 # Database
-# No relational database: the Django ORM is not used. All data lives in MongoDB.
+# The Django ORM is not used. Website data lives in MongoDB (website/mongo.py)
+# and customer records in PostgreSQL (website/postgres.py).
 DATABASES = {}
+
+# PostgreSQL (accessed with psycopg, see website/postgres.py)
+POSTGRES = {
+    "host": os.environ["PGHOST"],
+    "port": int(os.environ.get("PGPORT", "5432")),
+    "dbname": os.environ["PGDATABASE"],
+    "user": os.environ["PGUSER"],
+    "password": os.environ["PGPASSWORD"],
+}
+
+# Customer sign-in token (see website/security_token.py)
+JWT_SECRET_KEY = os.environ["JWT_SECRET_KEY"]
+JWT_ALGORITHM = os.environ.get("JWT_ALGORITHM", "HS256")
+# Signed out after this long without a page load, and after this long in total
+TOKEN_IDLE_MINUTES = int(os.environ.get("TOKEN_IDLE_MINUTES", "15"))
+TOKEN_MAX_MINUTES = int(os.environ.get("TOKEN_MAX_MINUTES", "480"))
 
 # MongoDB (accessed with pymongo, see website/mongo.py)
 MONGO_HOST = os.environ["MONGOHOST"]
@@ -96,7 +113,9 @@ SHAREPOINT_TENANT_ID = os.environ["TENANT_ID"].strip()
 SHAREPOINT_CLIENT_ID = os.environ["CLIENT_ID"].strip()
 SHAREPOINT_CLIENT_SECRET = os.environ["SECRET_VALUE"].strip()
 SHAREPOINT_LIBRARY = os.environ.get("SHAREPOINT_LIBRARY", "AI Works")
-SHAREPOINT_QUOTE_FOLDER = os.environ.get("SHAREPOINT_QUOTE_FOLDER", "Website-Quote-Requests")
+SHAREPOINT_QUOTE_FOLDER = os.environ.get(
+    "SHAREPOINT_QUOTE_FOLDER", "Website-Quote-Requests"
+)
 
 
 # Password validation

@@ -3,6 +3,7 @@ requests==2.32.3
 # --- Database ---
 python-dotenv==1.0.1
 pymongo
+psycopg[binary]
 # --- Security ---
 bcrypt==5.0.0
 pyjwt==2.8.0

@@ -6,7 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My quotes | MJG Stone</title>
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/png" href="{% static 'images/favicon.png' %}">
+<link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon.png' %}?v=2">
+<link rel="shortcut icon" href="{% static 'images/favicon.png' %}?v=2">
 <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,7 +28,7 @@
       <ul class="menu" id="menu">
         <li><a href="my-quotes.html" aria-current="page">My quotes</a></li>
         <li><a href="{% url 'request_quote_form' %}">Request a quote</a></li>
-        <li class="menu-cta"><a href="{% url 'signout' %}" ></a>>Sign out</a></li>
+        <li class="menu-cta"><a href="{% url 'signout' %}" data-signout>Sign out</a></li>
       </ul>
     </nav>
     <a class="btn" href="{% url 'signout' %}" data-signout>Sign out</a>
@@ -39,7 +40,7 @@
 <section class="sec admin quotes" aria-labelledby="quotes-title">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">Hello, "{{customer_name}}"</p>
+      <p class="eyebrow">Hello, {{ customer_name }}</p>
       <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
       <p id="quotes-intro"></p>
       <p class="admin-demo">All the quotes are valid for 30 days from the date of issue.</p>
@@ -65,15 +66,7 @@
 </dialog>
 
 <script src="{% static 'js/main.js' %}"></script>
-<script>
-(function(){
-  // contact pop-up: opened from the "Contact the showroom" link
-  var open=document.getElementById('contact-open'),popup=document.getElementById('contact-popup');
-  if(!open||!popup)return;
-  open.addEventListener('click',function(){if(popup.showModal)popup.showModal();else popup.setAttribute('open','');});
-  popup.addEventListener('click',function(e){if(e.target===popup)popup.close();});
-})();
-</script>
+<script src="{% static 'js/customer.js' %}"></script>
 <script src="{% static 'js/quotes.js' %}"></script>
 </body>
 </html>

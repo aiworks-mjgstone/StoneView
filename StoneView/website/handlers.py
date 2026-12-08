@@ -37,3 +37,16 @@ class Handlers():
         if data is None:
             data = self.read_quote_form(request)
         return self.services.create_quote_request(data, request.FILES.getlist("files"))
+
+    def read_track_form(self, request):
+        """Collects the track-order form fields."""
+        return {
+            "email": request.POST.get("email", "").strip(),
+            "phone": request.POST.get("phone", "").strip(),
+        }
+
+    def find_customer(self, data):
+        """Returns the customer matching the form's email and phone, or None."""
+        if not data["email"] or not data["phone"]:
+            return None
+        return self.services.find_customer(data["email"], data["phone"])

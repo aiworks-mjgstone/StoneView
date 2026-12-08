@@ -211,6 +211,8 @@ form{display:grid;gap:16px}
 .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(234,195,131,.12)}
 .field textarea{min-height:130px;resize:vertical}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+/* let the columns shrink below their content width; without this the file input pushes the page wider than a phone screen */
+.contact .wrap>*,.card>*,.field,.row2>*{min-width:0}
 .form-note{font-size:.82rem;color:var(--muted)}
 .toast{display:none;padding:14px 18px;border:1px solid var(--gold);color:var(--gold);font-size:.9rem}
 .toast.show{display:block}
@@ -390,6 +392,15 @@ body.home{--logo:clamp(96px,14vh,150px);--nav-h:calc(var(--logo) + 2*var(--nav-p
   .marquee .track{font-size:.75rem}
   .brand .word small{font-size:.75rem;letter-spacing:.14em}
   .signin-row a,.form-note a{display:inline-block;padding-block:12px}
+  /* phone layout: tighter cards, nothing wider than its container */
+  .card{padding:26px 22px}
+  .dl{gap:10px 18px}
+  .dl dd{min-width:0;overflow-wrap:anywhere}
+  form .btn.solid{justify-self:stretch!important;justify-content:center;padding-inline:14px;letter-spacing:.14em;white-space:normal;text-align:center}
+  .space .inner{padding:28px 26px 52px}
+  .map iframe{height:260px}
+  footer .brand{white-space:normal;max-width:100%;flex:0 1 auto}
+  footer .brand .word{min-width:0}
 }
 /* ---------- Admin page (demo) ---------- */
 .admin .sec-head{margin-bottom:36px}
@@ -475,3 +486,7 @@ body.home{--logo:clamp(96px,14vh,150px);--nav-h:calc(var(--logo) + 2*var(--nav-p
 .link-btn{background:none;border:0;padding:0;font:inherit;color:var(--gold);cursor:pointer}
 .link-btn:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){.popup[open]{animation:none}}
+
+/* ---------- rules that used to be inline in the templates ---------- */
+.quote-only .wrap{max-width:760px}
+#quote-form .btn.solid{justify-self:start;cursor:pointer;font:inherit;font-family:var(--display)}

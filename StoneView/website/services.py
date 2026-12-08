@@ -26,3 +26,24 @@ class Services():
                 data["upload_failed"] = True
         data["created_at"] = timezone.now()
         return self.mappers.insert_quote_request(data)
+
+    @staticmethod
+    def _phone_digits(phone):
+        return "".join(ch for ch in phone or "" if ch.isdigit())
+
+    def _same_phone(self, entered, stored):
+        """Compares digits only. Full numbers match on their last 9 digits, so
+        0412 345 678 and +61 412 345 678 are the same phone."""
+        entered, stored = self._phone_digits(entered), self._phone_digits(stored)
+        if not entered or not stored:
+            return False
+        if len(entered) >= 9 and len(stored) >= 9:
+            return entered[-9:] == stored[-9:]
+        return entered == stored
+
+    def find_customer(self, email, phone):
+        """Returns the customer whose email and phone both match, or None."""
+        for customer in self.mappers.find_customers_by_email(email):
+            if self._same_phone(phone, customer["phone"]):
+                return customer
+        return None
