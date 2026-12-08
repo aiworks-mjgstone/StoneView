@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="{% static 'css/style.css' %}">
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=4">
 </head>
 <body id="top" class="admin-page quotes-page">
 <div class="grid-bg" aria-hidden="true"></div>
@@ -44,16 +44,23 @@
       <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
       <p class="admin-demo">Quotes are valid for 30 days from the date of issue. Once a quote has expired it can no longer be opened.</p>
     </div>
+    {% for message in messages %}{% if 'quote-accept' in message.tags %}<p class="quote-notice{% if 'success' in message.tags %} is-ok{% endif %}" role="status">{{ message }}</p>{% endif %}{% endfor %}
     {% if pdfs_unavailable %}<p class="quote-notice" role="status">Your quote documents cannot be loaded right now. Please try again in a few minutes.</p>{% endif %}
     <div class="quote-list" id="quote-list">
       {% for quote in quotes %}
-      <article class="quote{% if quote.expired %} is-expired{% endif %}"{% if quote.expired %} aria-disabled="true"{% endif %}>
+      <article class="quote{% if quote.expired %} is-expired{% endif %}{% if quote.accepted %} is-accepted{% endif %}"{% if quote.expired %} aria-disabled="true"{% endif %}>
         <div class="quote-main">
           <span class="quote-id">Quote #{{ quote.quote_id }}{% if quote.revision %} · Revision {{ quote.revision }}{% endif %}</span>
           <h2>{% if quote.can_open %}<a href="{% url 'quote_pdf' quote.quote_id %}" target="_blank" rel="noopener">{{ quote.name }}</a>{% else %}{{ quote.name }}{% endif %}</h2>
-          <p>{% if quote.issued %}Issued {{ quote.issued|date:"j F Y" }} · {% if quote.expired %}Expired on{% else %}Valid until{% endif %} {{ quote.valid_until|date:"j F Y" }}{% else %}Issue date not recorded{% endif %}</p>
+          <p>{% if quote.issued %}Issued {{ quote.issued|date:"j F Y" }} · {% if quote.accepted %}Accepted{% else %}{% if quote.expired %}Expired on{% else %}Valid until{% endif %} {{ quote.valid_until|date:"j F Y" }}{% endif %}{% else %}Issue date not recorded{% endif %}</p>
         </div>
-        {% if quote.expired %}
+        {% if quote.accepted %}
+        <span class="quote-days quote-accepted">Accepted</span>
+        <div class="quote-actions">
+          <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}?copy=signed" target="_blank" rel="noopener">View signed quote</a>
+          <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}?copy=signed&amp;download=1" download>Download signed PDF</a>
+        </div>
+        {% elif quote.expired %}
         <span class="quote-status s-expired">Expired</span>
         <p class="quote-actions quote-hint">This quote has expired. Contact the showroom for an updated quote.</p>
         {% else %}
@@ -62,6 +69,7 @@
         <div class="quote-actions">
           <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}" target="_blank" rel="noopener">View quote</a>
           <a class="btn" href="{% url 'quote_pdf' quote.quote_id %}?download=1" download>Download PDF</a>
+          <button type="button" class="btn solid" data-accept data-action="{% url 'quote_accept' quote.quote_id %}" data-quote="Quote #{{ quote.quote_id }} · {{ quote.name }}" aria-haspopup="dialog">Accept the quote</button>
         </div>
         {% else %}
         <p class="quote-actions quote-hint">{% if pdfs_unavailable %}Document unavailable right now.{% else %}The PDF for this quote is not ready yet.{% endif %}</p>
@@ -91,7 +99,66 @@
   <form method="dialog"><button class="btn" autofocus>Close</button></form>
 </dialog>
 
+<dialog class="popup accept" id="accept-popup" aria-labelledby="accept-title">
+  <form id="accept-form" method="post" novalidate>
+    {% csrf_token %}
+    <p class="eyebrow" id="accept-quote-label"></p>
+    <h2 id="accept-title">Accept the <strong>quote.</strong></h2>
+    <p class="accept-progress" id="accept-progress" aria-live="polite"></p>
+
+    <fieldset class="accept-step" data-step>
+      <legend>Your signature</legend>
+      <p class="accept-help">Sign inside the box with your mouse, finger or stylus.</p>
+      <canvas class="sig-pad" id="sig-pad" aria-label="Signature pad"></canvas>
+      <input type="hidden" name="signature" id="sig-data">
+      <button type="button" class="link-btn" id="sig-clear">Clear signature</button>
+    </fieldset>
+
+    <fieldset class="accept-step" data-step hidden>
+      <legend>Your details</legend>
+      <div class="field"><label for="ac-name">Name</label><input id="ac-name" name="name" type="text" maxlength="120" autocomplete="name" value="{{ profile.customer_name|default:customer_name }}" required></div>
+      <div class="row2">
+        <div class="field"><label for="ac-date">Date</label><input id="ac-date" type="text" value="{{ today|date:'d/m/Y' }}" readonly aria-describedby="ac-date-note"></div>
+        <div class="field"><label for="ac-mobile">Contact mobile</label><input id="ac-mobile" name="contact_mobile" type="tel" inputmode="tel" maxlength="40" autocomplete="tel" value="{{ profile.phone|default:'' }}" required></div>
+      </div>
+      <p class="accept-help" id="ac-date-note">The acceptance date is today's date.</p>
+      <div class="field"><label for="ac-contact">Contact name <span class="opt">(optional)</span></label><input id="ac-contact" name="contact_name" type="text" maxlength="120" value="{{ profile.customer_name|default:'' }}"></div>
+      <div class="field"><label for="ac-site">Site address <span class="opt">(optional)</span></label><input id="ac-site" name="site_address" type="text" maxlength="120" autocomplete="street-address" value="{{ profile.address|default:'' }}"></div>
+    </fieldset>
+
+    <fieldset class="accept-step" data-step hidden>
+      <legend>Measure date</legend>
+      <p class="accept-help">The date you would like us to measure on site. We will confirm it with you.</p>
+      <div class="field">
+        <label for="ac-measure">Measure date <span class="opt">(dd/mm/yyyy)</span></label>
+        <div class="date-row">
+          <input id="ac-measure" name="measure_date" type="text" inputmode="numeric" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" data-min="{{ today|date:'Y-m-d' }}" required>
+          <button type="button" class="btn" id="ac-measure-pick">Calendar</button>
+          <input class="date-native" id="ac-measure-native" type="date" min="{{ today|date:'Y-m-d' }}" tabindex="-1" aria-hidden="true">
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="accept-step" data-step hidden>
+      <legend>Person or company to invoice</legend>
+      <div class="field"><label for="ac-inv-name">Name</label><input id="ac-inv-name" name="invoice_name" type="text" maxlength="120" value="{{ profile.company_name|default:profile.customer_name|default:'' }}" required></div>
+      <div class="row2">
+        <div class="field"><label for="ac-inv-tel">Tel <span class="opt">(optional)</span></label><input id="ac-inv-tel" name="invoice_tel" type="tel" inputmode="tel" maxlength="40" value="{{ profile.phone|default:'' }}"></div>
+        <div class="field"><label for="ac-inv-email">Email <span class="opt">(optional)</span></label><input id="ac-inv-email" name="invoice_email" type="email" maxlength="120" value="{{ profile.email|default:'' }}"></div>
+      </div>
+      <div class="field"><label for="ac-inv-address">Address <span class="opt">(optional)</span></label><input id="ac-inv-address" name="invoice_address" type="text" maxlength="120" value="{{ profile.address|default:'' }}"></div>
+    </fieldset>
+
+    <div class="toast" id="accept-toast" role="alert"></div>
+    <div class="accept-nav">
+      <button type="button" class="btn" id="accept-cancel">Cancel</button>
+      <button type="button" class="btn" id="accept-back">Back</button>
+      <button type="submit" class="btn solid" id="accept-next">Next</button>
+    </div>
+  </form>
+</dialog>
+
 <script src="{% static 'js/main.js' %}"></script>
-<script src="{% static 'js/customer.js' %}"></script>
+<script src="{% static 'js/customer.js' %}?v=4"></script>
 </body>
 </html>

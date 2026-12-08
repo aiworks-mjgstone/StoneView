@@ -1,5 +1,10 @@
+import base64
+import io
+from datetime import datetime
+
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
+from PIL import Image
 
 from .services import Services
 
@@ -59,5 +64,84 @@ class Handlers():
         """One of the signed-in customer's quotes, or None if it is not theirs."""
         return self.services.customer_quote(int(customer["customer_id"]), quote_id)
 
-    def open_quote_pdf(self, quote):
-        return self.services.open_quote_pdf(quote)
+    def open_quote_pdf(self, quote, signed=False):
+        return self.services.open_quote_pdf(quote, signed)
+
+    def customer_profile(self, customer):
+        return self.services.customer_profile(int(customer["customer_id"]))
+
+    def today(self):
+        return self.services.today()
+
+    ACCEPTANCE_TEXT_FIELDS = (
+        "name", "site_address", "contact_name", "contact_mobile",
+        "invoice_name", "invoice_tel", "invoice_address", "invoice_email",
+    )
+    ACCEPTANCE_REQUIRED = {
+        "signature": "your signature",
+        "name": "your name",
+        "contact_mobile": "a contact mobile number",
+        "measure_date": "a measure date from today onwards",
+        "invoice_name": "the name of the person or company to invoice",
+    }
+    DATE_FORMAT = "%d/%m/%Y"
+
+    def read_acceptance_form(self, request):
+        """Collects the acceptance form. Dates are formatted as they are printed on the quote."""
+        post = request.POST
+        # Each value has to fit on one line of the acceptance page
+        data = {field: " ".join(post.get(field, "").split())[:120] for field in self.ACCEPTANCE_TEXT_FIELDS}
+        data["signature"] = post.get("signature", "")
+        # The acceptance date is always today; it is not taken from the browser
+        data["date"] = self.today().strftime(self.DATE_FORMAT)
+        # Entered as dd/mm/yyyy; kept only if it is a real date from today onwards
+        try:
+            measure = datetime.strptime(post.get("measure_date", "").strip(), self.DATE_FORMAT).date()
+            data["measure_date"] = measure.strftime(self.DATE_FORMAT) if measure >= self.today() else ""
+        except ValueError:
+            data["measure_date"] = ""
+        return data
+
+    def missing_acceptance_fields(self, data):
+        """Returns descriptions of the required acceptance fields that are empty or not valid."""
+        missing = [label for field, label in self.ACCEPTANCE_REQUIRED.items() if not data[field]]
+        if data["invoice_email"]:
+            try:
+                validate_email(data["invoice_email"])
+            except ValidationError:
+                missing.append("a valid invoice email address")
+        return missing
+
+    SIGNATURE_PREFIX = "data:image/png;base64,"
+    MAX_SIGNATURE_BYTES = 1024 * 1024
+    MAX_SIGNATURE_PIXELS = 4000
+
+    def read_signature(self, data_url):
+        """Validates the signature pad's PNG data URL and returns it as an image.
+
+        Raises ValueError, with a message for the customer, if it is not a PNG,
+        is too large or nothing was drawn.
+        """
+        if not data_url.startswith(self.SIGNATURE_PREFIX):
+            raise ValueError("The signature is missing.")
+        try:
+            raw = base64.b64decode(data_url[len(self.SIGNATURE_PREFIX):], validate=True)
+        except ValueError:
+            raise ValueError("The signature could not be read.") from None
+        if len(raw) > self.MAX_SIGNATURE_BYTES:
+            raise ValueError("The signature image is too large.")
+        try:
+            image = Image.open(io.BytesIO(raw))
+            if image.format != "PNG" or max(image.size) > self.MAX_SIGNATURE_PIXELS:
+                raise ValueError
+            image = image.convert("RGBA")
+        except Exception:
+            raise ValueError("The signature could not be read.") from None
+        # The pad is transparent where nothing was drawn
+        if image.getchannel("A").getbbox() is None:
+            raise ValueError("Please sign before accepting the quote.")
+        return image
+
+    def accept_quote(self, quote, data):
+        """Validates the signature, then has the quote signed and saved. Raises ValueError if it is unusable."""
+        return self.services.accept_quote(quote, data, self.read_signature(data["signature"]))

@@ -104,6 +104,8 @@ def upload_quote_files(email, files):
 
 
 # Generated quote PDFs are named <quote name>_<quote id>_rev<revision>.pdf
+# The signed copy of an accepted quote is saved beside it with this prefix
+APPROVED_PREFIX = "approved-"
 _QUOTE_FILE = re.compile(r"_(\d+)_rev(\d+)\.pdf$", re.IGNORECASE)
 
 
@@ -125,7 +127,11 @@ def _children(drive_id, path):
 
 
 def list_generated_quotes(customer_id):
-    """Finds the customer's quote PDFs. Returns {quote_id: {revision: {"id", "name"}}}."""
+    """Finds the customer's quote PDFs.
+
+    Returns {quote_id: {revision: {"id", "name", "folder", "approved"}}}, where
+    approved is the signed copy ("approved-<name>") once the quote is accepted.
+    """
     drive_id = _get_drive_id()
     root = settings.SHAREPOINT_GENERATED_QUOTES_FOLDER
     # The folder is "<customer name> - <customer id>"; only the id is relied on
@@ -134,12 +140,36 @@ def list_generated_quotes(customer_id):
     for folder in _children(drive_id, root):
         if "folder" not in folder or not folder["name"].endswith(suffix):
             continue
-        for item in _children(drive_id, f"{root}/{folder['name']}"):
-            match = _QUOTE_FILE.search(item["name"])
-            if "file" in item and match:
-                quote_id, revision = int(match.group(1)), int(match.group(2))
-                found.setdefault(quote_id, {})[revision] = {"id": item["id"], "name": item["name"]}
+        path = f"{root}/{folder['name']}"
+        files = {item["name"].lower(): item for item in _children(drive_id, path) if "file" in item}
+        for item in files.values():
+            name = item["name"]
+            match = _QUOTE_FILE.search(name)
+            if not match or name.lower().startswith(APPROVED_PREFIX):
+                continue
+            approved = files.get((APPROVED_PREFIX + name).lower())
+            quote_id, revision = int(match.group(1)), int(match.group(2))
+            found.setdefault(quote_id, {})[revision] = {
+                "id": item["id"],
+                "name": name,
+                "folder": path,
+                "approved": {"id": approved["id"], "name": approved["name"]} if approved else None,
+            }
     return found
+
+
+def upload_approved_quote(pdf, content):
+    """Saves the signed copy next to the quote as "approved-<name>". Never overwrites one."""
+    path = f"{pdf['folder']}/{APPROVED_PREFIX}{pdf['name']}"
+    response = requests.put(
+        f"{GRAPH}/drives/{_get_drive_id()}/root:/{quote(path)}:/content",
+        params={"@microsoft.graph.conflictBehavior": "fail"},
+        headers={**_headers(), "Content-Type": "application/pdf"},
+        data=content,
+        timeout=120,
+    )
+    response.raise_for_status()
+    return response.json()["name"]
 
 
 def open_file(item_id):

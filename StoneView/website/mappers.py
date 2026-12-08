@@ -39,3 +39,12 @@ class Mappers():
                 f"SELECT {self.QUOTE_COLUMNS} FROM quote_details WHERE customer_id = %s AND quote_id = %s",
                 (customer_id, quote_id),
             ).fetchone()
+
+    def find_customer(self, customer_id):
+        """The customer's contact details, used to prefill the acceptance form."""
+        with get_connection() as connection:
+            return connection.execute(
+                "SELECT customer_id, customer_name, company_name, phone, email, address"
+                " FROM customers WHERE customer_id = %s",
+                (customer_id,),
+            ).fetchone()

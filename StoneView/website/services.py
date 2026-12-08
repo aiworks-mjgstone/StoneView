@@ -1,14 +1,45 @@
+import io
 import logging
+import re
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.utils import timezone
+from PIL import Image
+from pypdf import PdfReader, PdfWriter
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfgen import canvas
 
 from .mappers import Mappers
-from .sharepoint import list_generated_quotes, open_file, upload_quote_files
+from .sharepoint import list_generated_quotes, open_file, upload_approved_quote, upload_quote_files
 
 logger = logging.getLogger(__name__)
+
+# ---- Quote acceptance page ----
+# The quote PDFs end with a page of blank lines ("Signed ______", "Name ______",
+# ...). Each blank is located by its label, so the values land on the lines even
+# if the page layout moves. Label printed on the page -> acceptance form field:
+ACCEPTANCE_FIELDS = {
+    "Signed": "signature",
+    "Site address": "site_address",
+    "Name": "name",
+    "Contact Name": "contact_name",
+    "Date": "date",
+    "Contact Mobile": "contact_mobile",
+    "Measure Date": "measure_date",
+    "Name:": "invoice_name",
+    "Address:": "invoice_address",
+    "Tel:": "invoice_tel",
+    "Email:": "invoice_email",
+}
+ACCEPTANCE_BLANK = re.compile(r"^(.*?)\s*(_{5,})$")
+LABEL_FONT = "Helvetica-Bold"  # what the quote template prints its labels in
+VALUE_FONT = "Helvetica"
+VALUE_SIZE = 8
+SIGNATURE_HEIGHT = 26  # points; the room above the "Signed" line
+SIGNATURE_INK = (17, 17, 17)  # colour the signature is printed in
 
 
 class Services():
@@ -59,11 +90,14 @@ class Services():
         """
         issued = quote["created_date"]
         valid_until = issued + timedelta(days=settings.QUOTE_VALID_DAYS) if issued else None
-        today = datetime.now(ZoneInfo(settings.BUSINESS_TIME_ZONE)).date()
-        expired = bool(valid_until and today > valid_until)
+        today = self.today()
         revisions = (files or {}).get(quote["quote_id"], {})
         # The PDF of the quote's current revision, or the newest one there is
         pdf = revisions.get(quote["revision"]) or (revisions[max(revisions)] if revisions else None)
+        # Accepted once its signed copy exists in SharePoint; an accepted quote no longer expires
+        accepted = bool(pdf and pdf["approved"])
+        expired = bool(valid_until and today > valid_until) and not accepted
+        can_open = bool(pdf) and not expired
         return {
             "quote_id": quote["quote_id"],
             "name": quote["quote_name"] or f"Quote {quote['quote_id']}",
@@ -71,11 +105,18 @@ class Services():
             "issued": issued,
             "valid_until": valid_until,
             "expired": expired,
-            "days_left": (valid_until - today).days if valid_until and not expired else None,
+            "accepted": accepted,
+            "days_left": (valid_until - today).days if valid_until and not expired and not accepted else None,
             "pdf": pdf,
             # Expired quotes cannot be opened, even though their PDF still exists
-            "can_open": bool(pdf) and not expired,
+            "can_open": can_open,
+            "can_accept": can_open and not accepted,
         }
+
+    @staticmethod
+    def today():
+        """Today's date at the showroom."""
+        return datetime.now(ZoneInfo(settings.BUSINESS_TIME_ZONE)).date()
 
     def customer_quotes(self, customer_id):
         """Returns (quotes, pdfs_unavailable). The quotes are still listed when SharePoint is down."""
@@ -96,5 +137,82 @@ class Services():
             return None
         return self._describe_quote(quote, list_generated_quotes(customer_id))
 
-    def open_quote_pdf(self, quote):
-        return open_file(quote["pdf"]["id"])
+    def open_quote_pdf(self, quote, signed=False):
+        """Starts downloading the quote PDF, or its signed copy."""
+        return open_file((quote["pdf"]["approved"] if signed else quote["pdf"])["id"])
+
+    def customer_profile(self, customer_id):
+        return self.mappers.find_customer(customer_id)
+
+    def accept_quote(self, quote, data, signature):
+        """Writes the acceptance onto the quote PDF and saves it in SharePoint as approved-<name>.
+
+        data holds the validated form values and signature the validated signature image.
+        """
+        # Trim the signature to its ink so it fills the "Signed" line
+        signature = signature.crop(signature.getchannel("A").getbbox())
+        # The pad draws in gold on a dark background; on the white page the same
+        # strokes are printed in dark ink so the signature stays legible
+        ink = Image.new("RGBA", signature.size, SIGNATURE_INK)
+        ink.putalpha(signature.getchannel("A"))
+        signature = ink
+        with open_file(quote["pdf"]["id"]) as original:
+            signed = self._stamp_acceptance(original.content, data, signature)
+        return upload_approved_quote(quote["pdf"], signed)
+
+    @staticmethod
+    def _find_acceptance_blanks(page):
+        """Returns {field: (x, y, width)}: where each blank line starts, its baseline and its length."""
+        blanks = {}
+
+        def visit(text, cm, tm, font_dict, font_size):
+            match = ACCEPTANCE_BLANK.match(text.strip())
+            if not match or match.group(1) not in ACCEPTANCE_FIELDS:
+                return
+            label, line = match.groups()
+            # Text position in page coordinates: text matrix, then the current transformation
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            start = x + stringWidth(label + " ", LABEL_FONT, font_size)
+            blanks[ACCEPTANCE_FIELDS[label]] = (start, y, stringWidth(line, LABEL_FONT, font_size))
+
+        page.extract_text(visitor_text=visit)
+        return blanks
+
+    def _stamp_acceptance(self, pdf_bytes, values, signature):
+        """Returns the PDF with values written on the blank lines and the signature on "Signed"."""
+        reader = PdfReader(io.BytesIO(pdf_bytes))
+        for index, page in enumerate(reader.pages):
+            blanks = self._find_acceptance_blanks(page)
+            if "signature" in blanks:
+                break
+        else:
+            raise LookupError("This quote PDF has no acceptance page")
+
+        buffer = io.BytesIO()
+        overlay = canvas.Canvas(buffer, pagesize=(float(page.mediabox.width), float(page.mediabox.height)))
+        for field, (x, y, width) in blanks.items():
+            if field == "signature":
+                scale = min((width - 4) / signature.width, SIGNATURE_HEIGHT / signature.height)
+                overlay.drawImage(
+                    ImageReader(signature), x + 2, y + 1,
+                    signature.width * scale, signature.height * scale, mask="auto",
+                )
+                continue
+            text = values.get(field) or ""
+            # Long values are set smaller, down to a readable minimum, then cut
+            size = VALUE_SIZE
+            while size > 5.5 and stringWidth(text, VALUE_FONT, size) > width - 4:
+                size -= 0.5
+            while text and stringWidth(text, VALUE_FONT, size) > width - 4:
+                text = text[:-1]
+            overlay.setFont(VALUE_FONT, size)
+            overlay.drawString(x + 2, y + 1.5, text)
+        overlay.save()
+
+        writer = PdfWriter()
+        writer.append(reader)
+        writer.pages[index].merge_page(PdfReader(buffer).pages[0])
+        result = io.BytesIO()
+        writer.write(result)
+        return result.getvalue()

@@ -7,3 +7,7 @@ psycopg[binary]
 # --- Security ---
 bcrypt==5.0.0
 pyjwt==2.8.0
+# --- PDF (signed quote acceptance) ---
+pypdf
+reportlab
+pillow
