@@ -159,7 +159,10 @@ def list_generated_quotes(customer_id):
 
 
 def upload_approved_quote(pdf, content):
-    """Saves the signed copy next to the quote as "approved-<name>". Never overwrites one."""
+    """Saves the signed copy next to the quote as "approved-<name>". Never overwrites one.
+
+    Returns its location relative to the generated-quotes folder: "<customer folder>/approved-<name>".
+    """
     path = f"{pdf['folder']}/{APPROVED_PREFIX}{pdf['name']}"
     response = requests.put(
         f"{GRAPH}/drives/{_get_drive_id()}/root:/{quote(path)}:/content",
@@ -169,7 +172,13 @@ def upload_approved_quote(pdf, content):
         timeout=120,
     )
     response.raise_for_status()
-    return response.json()["name"]
+    return approved_location(pdf, response.json()["name"])
+
+
+def approved_location(pdf, approved_name):
+    """The signed copy's path relative to the generated-quotes folder, the form the quote documents use."""
+    customer_folder = pdf["folder"][len(settings.SHAREPOINT_GENERATED_QUOTES_FOLDER):].strip("/")
+    return f"{customer_folder}/{approved_name}"
 
 
 def open_file(item_id):

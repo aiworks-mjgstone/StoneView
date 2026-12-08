@@ -104,6 +104,8 @@ MONGO_URI = (
     f"@{MONGO_HOST}:{MONGO_PORT}/?authSource={quote_plus(MONGO_AUTH_SOURCE)}"
 )
 MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
+# The quoting system's database: one document per generated quote PDF
+MONGO_QUOTES_DATABASE = os.environ.get("MONGOQUOTESDATABASE", "quotes")
 
 # SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
 # Files attached to a quote request are stored in

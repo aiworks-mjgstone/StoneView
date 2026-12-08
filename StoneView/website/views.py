@@ -84,7 +84,7 @@ def quote_pdf(request, quote_id):
         return redirect("track_order")
     signed = request.GET.get("copy") == "signed"
     # Expired quotes cannot be opened; a signed copy exists only once accepted
-    if not (quote["accepted"] if signed else quote["can_open"]):
+    if not (quote["accepted"] and quote["pdf"]["approved"] if signed else quote["can_open"]):
         raise Http404("Quote not available")
     upstream = Handlers().open_quote_pdf(quote, signed)
     response = StreamingHttpResponse(upstream.iter_content(chunk_size=64 * 1024), content_type="application/pdf")

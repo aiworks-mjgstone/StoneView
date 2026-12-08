@@ -9,5 +9,5 @@ def get_client():
     return MongoClient(settings.MONGO_URI)
 
 
-def get_collection(name):
-    return get_client()[settings.MONGO_DATABASE][name]
+def get_collection(name, database=None):
+    return get_client()[database or settings.MONGO_DATABASE][name]

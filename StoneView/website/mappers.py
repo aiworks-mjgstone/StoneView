@@ -1,3 +1,5 @@
+from django.conf import settings
+
 from .mongo import get_collection
 from .postgres import get_connection
 
@@ -5,6 +7,8 @@ from .postgres import get_connection
 class Mappers():
 
     QUOTE_REQUESTS = "customer-quote-requests"
+    # In the quoting system's database: one document per quote PDF (quote_id + revision)
+    QUOTE_DOCUMENTS = "quote_details"
 
     def __init__(self):
         pass
@@ -48,3 +52,22 @@ class Mappers():
                 " FROM customers WHERE customer_id = %s",
                 (customer_id,),
             ).fetchone()
+
+    def _quote_documents(self):
+        return get_collection(self.QUOTE_DOCUMENTS, settings.MONGO_QUOTES_DATABASE)
+
+    def find_approved_quote_locations(self, customer_id):
+        """Returns {(quote_id, revision): approved_quote_location} for the customer's accepted quotes."""
+        documents = self._quote_documents().find(
+            {"customer_id": customer_id, "approved_quote_location": {"$nin": [None, ""]}},
+            {"quote_id": 1, "revision": 1, "approved_quote_location": 1},
+        )
+        return {(doc["quote_id"], doc["revision"]): doc["approved_quote_location"] for doc in documents}
+
+    def set_approved_quote_location(self, quote_id, revision, location):
+        """Records where the signed copy is on the quote's document. Returns whether a document was found."""
+        result = self._quote_documents().update_one(
+            {"quote_id": quote_id, "revision": revision},
+            {"$set": {"approved_quote_location": location}},
+        )
+        return result.matched_count > 0

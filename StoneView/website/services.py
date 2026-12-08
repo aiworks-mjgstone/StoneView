@@ -13,7 +13,7 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 from .mappers import Mappers
-from .sharepoint import list_generated_quotes, open_file, upload_approved_quote, upload_quote_files
+from .sharepoint import approved_location, list_generated_quotes, open_file, upload_approved_quote, upload_quote_files
 
 logger = logging.getLogger(__name__)
 
@@ -82,11 +82,12 @@ class Services():
                 return customer
         return None
 
-    def _describe_quote(self, quote, files):
+    def _describe_quote(self, quote, files, approved_locations):
         """Adds the expiry and the SharePoint PDF to a quote row.
 
         A quote is valid for QUOTE_VALID_DAYS from its issue date. files is
         {quote_id: {revision: file}}, or None when SharePoint could not be read.
+        approved_locations is {(quote_id, revision): location} from the quote documents in MongoDB.
         """
         issued = quote["created_date"]
         valid_until = issued + timedelta(days=settings.QUOTE_VALID_DAYS) if issued else None
@@ -94,8 +95,10 @@ class Services():
         revisions = (files or {}).get(quote["quote_id"], {})
         # The PDF of the quote's current revision, or the newest one there is
         pdf = revisions.get(quote["revision"]) or (revisions[max(revisions)] if revisions else None)
-        # Accepted once its signed copy exists in SharePoint; an accepted quote no longer expires
-        accepted = bool(pdf and pdf["approved"])
+        # Accepted once its signed copy is recorded on the quote's document in MongoDB
+        # (or is found in SharePoint, should that record be missing); it then no longer expires
+        approved_quote_location = approved_locations.get((quote["quote_id"], quote["revision"]))
+        accepted = bool(pdf and (pdf["approved"] or approved_quote_location))
         expired = bool(valid_until and today > valid_until) and not accepted
         can_open = bool(pdf) and not expired
         return {
@@ -106,6 +109,7 @@ class Services():
             "valid_until": valid_until,
             "expired": expired,
             "accepted": accepted,
+            "approved_quote_location": approved_quote_location,
             "days_left": (valid_until - today).days if valid_until and not expired and not accepted else None,
             "pdf": pdf,
             # Expired quotes cannot be opened, even though their PDF still exists
@@ -122,24 +126,41 @@ class Services():
         """Returns (quotes, pdfs_unavailable). The quotes are still listed when SharePoint is down."""
         quotes = self.mappers.find_quotes_by_customer(customer_id)
         files, unavailable = None, False
+        approved_locations = self._approved_locations(customer_id) if quotes else {}
         if quotes:
             try:
                 files = list_generated_quotes(customer_id)
             except Exception:
                 logger.exception("Could not list quote PDFs for customer %s", customer_id)
                 unavailable = True
-        return [self._describe_quote(quote, files) for quote in quotes], unavailable
+        return [self._describe_quote(quote, files, approved_locations) for quote in quotes], unavailable
 
     def customer_quote(self, customer_id, quote_id):
         """One of the customer's quotes with its PDF, or None if it is not theirs."""
         quote = self.mappers.find_quote(customer_id, quote_id)
         if quote is None:
             return None
-        return self._describe_quote(quote, list_generated_quotes(customer_id))
+        return self._describe_quote(quote, list_generated_quotes(customer_id), self._approved_locations(customer_id))
+
+    def _approved_locations(self, customer_id):
+        """{(quote_id, revision): approved_quote_location}; empty if MongoDB cannot be read."""
+        try:
+            return self.mappers.find_approved_quote_locations(customer_id)
+        except Exception:
+            logger.exception("Could not read approved quote locations for customer %s", customer_id)
+            return {}
 
     def open_quote_pdf(self, quote, signed=False):
         """Starts downloading the quote PDF, or its signed copy."""
         return open_file((quote["pdf"]["approved"] if signed else quote["pdf"])["id"])
+
+    def record_approved_quote(self, quote, location):
+        """Saves the signed copy's location as approved_quote_location on the quote's MongoDB document."""
+        if not self.mappers.set_approved_quote_location(quote["quote_id"], quote["revision"], location):
+            logger.warning(
+                "No quote document for quote %s revision %s; approved_quote_location %s was not recorded",
+                quote["quote_id"], quote["revision"], location,
+            )
 
     def customer_profile(self, customer_id):
         return self.mappers.find_customer(customer_id)
@@ -158,7 +179,13 @@ class Services():
         signature = ink
         with open_file(quote["pdf"]["id"]) as original:
             signed = self._stamp_acceptance(original.content, data, signature)
-        return upload_approved_quote(quote["pdf"], signed)
+        location = upload_approved_quote(quote["pdf"], signed)
+        try:
+            self.record_approved_quote(quote, location)
+        except Exception:
+            # The signed copy is saved; the dashboard still finds it in SharePoint
+            logger.exception("Could not record approved_quote_location for quote %s", quote["quote_id"])
+        return location
 
     @staticmethod
     def _find_acceptance_blanks(page):
