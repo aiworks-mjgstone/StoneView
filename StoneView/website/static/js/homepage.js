@@ -45,3 +45,52 @@
     if(!name||!phone||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){e.preventDefault();toast.textContent='Please add your name, phone number and a valid email so we can reply.';toast.classList.add('show');}
   });
 })();
+
+/* Supplier logos: the strip drifts left on its own; the two arrows step it one
+   logo at a time. The track holds the logos twice, so wrapping at half its
+   width is seamless. */
+(function(){
+  var strip=document.querySelector('.logo-marquee'),track=strip&&strip.querySelector('.logo-track');
+  if(!track)return;
+  var carousel=strip.parentNode,
+      still=matchMedia('(prefers-reduced-motion:reduce)').matches,
+      SPEED=36,            // drift, in pixels per second
+      STEP_MS=450,         // how long one arrow step takes
+      RESUME_MS=4000,      // drifting resumes this long after the last arrow press
+      pos=0,target=null,from=0,started=0,held=0,hover=false,last=0;
+  strip.classList.add('is-driven');
+
+  function half(){return track.scrollWidth/2;}
+  function step(){
+    var logo=track.querySelector('.partner'),style=getComputedStyle(logo);
+    return logo.getBoundingClientRect().width+parseFloat(style.marginRight);
+  }
+  function wrap(x){var h=half();return h?((x%h)+h)%h:0;}
+  function frame(now){
+    var dt=last?Math.min(now-last,100)/1000:0;last=now;
+    if(target!==null){
+      // ease towards the logo the arrow asked for
+      var t=Math.min((now-started)/STEP_MS,1),eased=1-Math.pow(1-t,3);
+      pos=from+(target-from)*eased;
+      if(t===1){pos=target;target=null;}
+    }else if(!still&&!hover&&now>held){
+      pos+=SPEED*dt;
+    }
+    track.style.transform='translateX('+(-wrap(pos))+'px)';
+    requestAnimationFrame(frame);
+  }
+  function go(direction){
+    var size=step(),base=target!==null?target:pos;
+    // land exactly on a logo edge
+    from=pos;started=performance.now();
+    target=(direction>0?Math.floor(base/size+1.001):Math.ceil(base/size-1.001))*size;
+    held=started+RESUME_MS;
+  }
+  carousel.querySelector('.logo-arrow.prev').addEventListener('click',function(){go(-1);});
+  carousel.querySelector('.logo-arrow.next').addEventListener('click',function(){go(1);});
+  strip.addEventListener('pointerenter',function(){hover=true;});
+  strip.addEventListener('pointerleave',function(){hover=false;});
+  strip.addEventListener('focusin',function(){hover=true;});
+  strip.addEventListener('focusout',function(){hover=false;});
+  requestAnimationFrame(frame);
+})();

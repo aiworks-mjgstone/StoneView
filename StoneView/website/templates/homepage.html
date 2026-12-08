@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="{% static 'css/homepage.css' %}">
+<link rel="stylesheet" href="{% static 'css/homepage.css' %}?v=3">
 </head>
 <body id="top">
 <div class="grid-bg" aria-hidden="true"></div>
@@ -28,7 +28,6 @@
       <ul class="menu" id="menu">
         <li><a href="#top" aria-current="page">Home</a></li>
         <li><a href="#about">About</a></li>
-        <li><a href="#materials">Materials</a></li>
         <li><a href="#spaces">Kitchens &amp; Bathrooms</a></li>
         <li><a href="#contact">Contact</a></li>
         <li class="menu-cta"><a href="{% url 'track_order' %}">Track My Order</a></li>
@@ -51,7 +50,7 @@
     <p>Marble, granite, wide-format porcelain and the latest engineered quartz, cut and installed on the Gold Coast with unsurpassed service and quality.</p>
     <div class="hero-actions">
       <a class="btn solid" href="#contact">Start your project</a>
-      <a class="btn" href="#materials">Explore materials</a>
+      <a class="btn" href="#spaces">Explore kitchens &amp; bathrooms</a>
     </div>
   </div>
   <div class="hero-side" aria-hidden="true">
@@ -87,24 +86,6 @@
         <li>Vanity tops</li><li>Spa surrounds</li><li>Wall cladding</li><li>Commercial fit-outs</li>
       </ul>
       <div><a class="btn" href="#contact">More information</a></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec materials" id="materials" aria-labelledby="mat-title">
-  <div class="wrap">
-    <div class="sec-head rv">
-      <p class="eyebrow">All types of stone benchtops</p>
-      <h2 id="mat-title">Natural, engineered and porcelain. <strong>Every surface</strong>, one factory.</h2>
-      <p>Supplying all types of stone, from marble and granite to limestone, quartzite, porcelain and the latest engineered quartz. State-of-the-art machinery means your stone needs are met at any requirement or budget.</p>
-    </div>
-    <div class="mat-grid">
-      <article class="mat rv"><span class="idx">Natural</span><div class="swatch s-marble"></div><h3>Marble</h3><p>Classic veining and depth of colour. The timeless choice for statement islands and vanities.</p></article>
-      <article class="mat rv"><span class="idx">Natural</span><div class="swatch s-granite"></div><h3>Granite</h3><p>Dense, heat-tolerant and hard-wearing. A proven performer for busy kitchens and outdoor areas.</p></article>
-      <article class="mat rv"><span class="idx">Natural</span><div class="swatch s-limestone"></div><h3>Limestone</h3><p>Soft, warm tones with a honed finish for a calm, natural look across bathrooms and cladding.</p></article>
-      <article class="mat rv"><span class="idx">Natural</span><div class="swatch s-quartzite"></div><h3>Quartzite</h3><p>The look of marble with the strength of granite. Crystalline surfaces that catch the light.</p></article>
-      <article class="mat rv"><span class="idx">Wide format</span><div class="swatch s-porcelain"></div><h3>Porcelain</h3><p>Large-format slabs that are changing the market. Scratch, stain and UV resistant, with seamless runs.</p></article>
-      <article class="mat rv"><span class="idx">Engineered</span><div class="swatch s-quartz"></div><h3>Engineered Quartz</h3><p>The latest on-trend colours and consistent patterns, fabricated to exact specifications.</p></article>
     </div>
   </div>
 </section>
@@ -145,8 +126,11 @@
   <div class="wrap">
     <div class="sec-head rv">
       <p class="eyebrow">Our suppliers</p>
-      <h2 id="partners-title">Partnering only with the best <strong>natural and engineered stone</strong> suppliers.</h2>
+      <h2 id="partners-title">Partnering only with the best <strong>stone</strong> suppliers.</h2>
     </div>
+    <div class="logo-carousel">
+    <button type="button" class="logo-arrow prev" aria-label="Previous suppliers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="logo-arrow next" aria-label="Next suppliers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <div class="logo-marquee rv">
     <div class="logo-track">
       <a class="partner" href="https://www.caesarstone.com.au/" target="_blank" rel="noopener"><img src="{% static 'images/partners/caesarstone.png' %}" alt="Caesarstone" width="278" height="60" loading="lazy"></a>
@@ -163,6 +147,7 @@
       <a class="partner" href="https://www.wk.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/wk-stone.png' %}" alt="" width="276" height="60" loading="lazy"></a>
       <a class="partner" href="https://www.stoneambassador.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/stone-ambassador.png' %}" alt="" width="1024" height="136" loading="lazy"></a>
       <a class="partner" href="https://www.ydlstone.com.au/" target="_blank" rel="noopener" aria-hidden="true" tabindex="-1"><img src="{% static 'images/partners/ydl-stone.png' %}" alt="" width="472" height="107" loading="lazy"></a>
+    </div>
     </div>
     </div>
   </div>
@@ -257,7 +242,7 @@
       </div>
     </div>
     <div class="fcol"><h4>Information</h4><ul><li><a href="#about">About us</a></li><li><a href="{% url 'home' %}">Terms &amp; conditions</a></li><li><a href="#contact">Contact</a></li></ul></div>
-    <div class="fcol"><h4>Stone products</h4><ul><li><a href="#materials">Quartz &amp; natural stone benchtops</a></li><li><a href="#spaces">Kitchens</a></li><li><a href="#spaces">Bathrooms</a></li></ul></div>
+    <div class="fcol"><h4>Stone products</h4><ul><li><a href="#about">Quartz &amp; natural stone benchtops</a></li><li><a href="#spaces">Kitchens</a></li><li><a href="#spaces">Bathrooms</a></li></ul></div>
     <div class="fcol"><h4>Showroom</h4><ul><li>1 Anne St, Southport QLD 4215</li><li>+61 7 5503 1288</li><li>sales@mjgstone.com.au</li></ul></div>
   </div>
   <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | <span class="dev">Created by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener">TechMaverik</a></span></span><a href="#top">Back to top ↑</a></div></div>
@@ -278,6 +263,6 @@
   <form method="dialog"><button class="btn" autofocus>Close</button></form>
 </dialog>
 {% endif %}{% endfor %}
-<script src="{% static 'js/homepage.js' %}"></script>
+<script src="{% static 'js/homepage.js' %}?v=2"></script>
 </body>
 </html>
