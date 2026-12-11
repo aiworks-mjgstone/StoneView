@@ -12,3 +12,5 @@ pypdf
 reportlab
 pillow
 instaloader
+# --- Server
+gunicorn==23.0.0
