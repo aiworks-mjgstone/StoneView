@@ -1,3 +1,5 @@
+from bson import ObjectId
+from bson.errors import InvalidId
 from django.conf import settings
 
 from .mongo import get_collection
@@ -9,6 +11,9 @@ class Mappers():
     QUOTE_REQUESTS = "customer-quote-requests"
     # In the quoting system's database: one document per quote PDF (quote_id + revision)
     QUOTE_DOCUMENTS = "quote_details"
+
+    # Projects shown on the website, added on the Manage gallery page: section -> collection
+    PROJECT_COLLECTIONS = {"kitchen": "website-kitchen", "bathroom": "website-bathroom"}
 
     def __init__(self):
         pass
@@ -71,3 +76,25 @@ class Mappers():
             {"$set": {"approved_quote_location": location}},
         )
         return result.matched_count > 0
+
+    def insert_project(self, section, document):
+        return get_collection(self.PROJECT_COLLECTIONS[section]).insert_one(document).inserted_id
+
+    def find_projects(self, section):
+        """The section's projects, newest first."""
+        return list(get_collection(self.PROJECT_COLLECTIONS[section]).find().sort([("created_at", -1), ("_id", -1)]))
+
+    def delete_project(self, section, project_id):
+        """Returns whether a project was deleted."""
+        try:
+            project_id = ObjectId(project_id)
+        except (InvalidId, TypeError):
+            return False
+        return get_collection(self.PROJECT_COLLECTIONS[section]).delete_one({"_id": project_id}).deleted_count > 0
+
+    def is_project_picture(self, file_name):
+        """Whether any saved project, in any section, uses the picture."""
+        return any(
+            get_collection(collection).count_documents({"pictures.file_name": file_name}, limit=1)
+            for collection in self.PROJECT_COLLECTIONS.values()
+        )

@@ -12,9 +12,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
-<link rel="stylesheet" href="{% static 'css/style.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=10">
 </head>
-<body id="top" class="admin-page quotes-page">
+<body id="top" class="manage-page quotes-page">
 <div class="grid-bg" aria-hidden="true"></div>
 <div class="cursor-light" aria-hidden="true"></div>
 
@@ -37,12 +37,12 @@
 </header>
 
 <main>
-<section class="sec admin quotes" aria-labelledby="quotes-title">
+<section class="sec manage quotes" aria-labelledby="quotes-title">
   <div class="wrap">
     <div class="sec-head">
       <p class="eyebrow">Hello, {{ customer_name }}</p>
       <h1 id="quotes-title">Your <strong>quotes.</strong></h1>
-      <p class="admin-demo">Quotes are valid for 30 days from the date of issue. Once a quote has expired it can no longer be opened.</p>
+      <p class="page-note">Quotes are valid for 30 days from the date of issue. Once a quote has expired it can no longer be opened.</p>
     </div>
     {% for message in messages %}{% if 'quote-accept' in message.tags %}<p class="quote-notice{% if 'success' in message.tags %} is-ok{% endif %}" role="status">{{ message }}</p>{% endif %}{% endfor %}
     {% if pdfs_unavailable %}<p class="quote-notice" role="status">Your quote documents cannot be loaded right now. Please try again in a few minutes.</p>{% endif %}
@@ -158,7 +158,7 @@
   </form>
 </dialog>
 
-<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/main.js' %}?v=2"></script>
 <script src="{% static 'js/customer.js' %}?v=4"></script>
 </body>
 </html>

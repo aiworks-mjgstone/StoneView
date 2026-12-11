@@ -3,10 +3,10 @@ import logging
 from . import security_token
 from .handlers import Handlers
 from django.contrib import messages
-from django.http import Http404, StreamingHttpResponse
+from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 logger = logging.getLogger(__name__)
 
@@ -141,8 +141,145 @@ def quote_accept(request, quote_id):
     )
 
 
-def admin_dashboard(request):
-    return render(request, "admin.html")
+# The public galleries: what each page says around the projects saved on the Manage gallery page
+GALLERIES = {
+    "kitchen": {
+        "name": "Kitchens",
+        "heading": "Kitchen",
+        "intro": "Custom benchtops, islands and splashbacks in engineered and natural stone, "
+                 "cut and installed by our Gold Coast team.",
+        "image": "images/slide2.jpg",
+        "other": {"name": "bathrooms", "url": "bathrooms"},
+    },
+    "bathroom": {
+        "name": "Bathrooms",
+        "heading": "Bathroom",
+        "intro": "Vanity tops, spa surrounds and wall cladding, from a single vanity to a complete renovation.",
+        "image": "images/slide3.jpg",
+        "other": {"name": "kitchens", "url": "kitchens"},
+    },
+}
+
+
+def gallery(request, section):
+    """Public gallery of a section's projects, with the pictures chosen for them on the Manage gallery page."""
+    try:
+        projects, unavailable = Handlers().projects(section), False
+    except Exception:
+        logger.exception("Could not load the %s projects for the gallery", section)
+        projects, unavailable = [], True
+    return render(
+        request,
+        "gallery.html",
+        {"section": section, "gallery": GALLERIES[section], "projects": projects, "unavailable": unavailable},
+    )
+
+
+@require_GET
+def gallery_picture(request):
+    """Streams a project picture (?name=<file name>) from SharePoint; ?size=large for the full-screen view."""
+    name = request.GET.get("name", "")
+    try:
+        upstream = Handlers().open_project_picture(name, request.GET.get("size") == "large")
+    except Exception:
+        logger.exception("Could not load the gallery picture %s", name)
+        return HttpResponse(status=502)
+    if upstream is None:
+        raise Http404("Picture not found")
+    response = StreamingHttpResponse(
+        upstream.iter_content(chunk_size=64 * 1024),
+        content_type=upstream.headers.get("Content-Type", "image/jpeg"),
+    )
+    response._resource_closers.append(upstream.close)
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
+def manage_gallery(request):
+    return render(request, "manage_gallery.html")
+
+
+@require_GET
+@never_cache
+def manage_gallery_media(request):
+    """The SharePoint pictures a kitchen or bathroom project can use."""
+    try:
+        images = Handlers().media_images()
+    except Exception:
+        logger.exception("Could not list the SharePoint media pictures")
+        return JsonResponse({"error": "The pictures could not be loaded from SharePoint just now."}, status=502)
+    return JsonResponse({"pictures": images})
+
+
+@require_GET
+def manage_gallery_thumbnail(request):
+    """Streams a small preview of one media picture (?name=<file name>) from SharePoint."""
+    try:
+        upstream = Handlers().open_media_thumbnail(request.GET.get("name", ""))
+    except Exception:
+        logger.exception("Could not load the preview of %s", request.GET.get("name"))
+        return JsonResponse({"error": "Preview unavailable."}, status=502)
+    if upstream is None:
+        raise Http404("Picture not found")
+    response = StreamingHttpResponse(
+        upstream.iter_content(chunk_size=64 * 1024),
+        content_type=upstream.headers.get("Content-Type", "image/jpeg"),
+    )
+    response._resource_closers.append(upstream.close)
+    # A picture's preview does not change, so the browser may keep it for a day
+    response["Cache-Control"] = "private, max-age=86400"
+    return response
+
+
+@require_http_methods(["GET", "POST"])
+@never_cache
+def manage_gallery_projects(request, section):
+    """GET lists the section's projects; POST saves a new one. section is "kitchen" or "bathroom"."""
+    handlers = Handlers()
+    if not handlers.is_project_section(section):
+        raise Http404("Unknown section")
+    if request.method == "GET":
+        try:
+            return JsonResponse({"projects": handlers.projects(section)})
+        except Exception:
+            logger.exception("Could not list the %s projects", section)
+            return JsonResponse({"error": "The projects could not be loaded just now."}, status=502)
+
+    data = handlers.read_project_form(request)
+    if data is None:
+        return JsonResponse({"error": "The form could not be read."}, status=400)
+    missing = handlers.missing_project_fields(data)
+    if missing:
+        return JsonResponse({"error": "Please add " + ", ".join(missing) + "."}, status=400)
+    if len(data["pictures"]) > handlers.MAX_PROJECT_PICTURES:
+        return JsonResponse(
+            {"error": f"A project can have up to {handlers.MAX_PROJECT_PICTURES} pictures."}, status=400
+        )
+    try:
+        project = handlers.create_project(section, data)
+    except ValueError as error:
+        # A chosen picture has gone from SharePoint; the message is written for staff
+        return JsonResponse({"error": str(error)}, status=400)
+    except Exception:
+        logger.exception("Could not save the %s project %s", section, data["title"])
+        return JsonResponse({"error": "The project could not be saved just now. Please try again."}, status=502)
+    return JsonResponse({"project": project}, status=201)
+
+
+@require_http_methods(["DELETE"])
+def manage_gallery_project(request, section, project_id):
+    """Deletes one project."""
+    handlers = Handlers()
+    if not handlers.is_project_section(section):
+        raise Http404("Unknown section")
+    try:
+        deleted = handlers.delete_project(section, project_id)
+    except Exception:
+        logger.exception("Could not delete the %s project %s", section, project_id)
+        return JsonResponse({"error": "The project could not be deleted just now. Please try again."}, status=502)
+    if not deleted:
+        return JsonResponse({"error": "That project no longer exists."}, status=404)
+    return JsonResponse({"deleted": True})
 
 
 def request_quote_form(request):

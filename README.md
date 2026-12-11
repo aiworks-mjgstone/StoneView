@@ -2,7 +2,7 @@
 
 Website for **MJG Stone**, a Gold Coast manufacturer and supplier of marble, granite, porcelain and engineered quartz benchtops. It is a Django project that serves the marketing site and stores quote requests in MongoDB.
 
-> Work in progress. The homepage and the quote request flow are connected to the back end. Sign-in, the customer area and the admin area are front-end demos only.
+> Work in progress. The homepage and the quote request flow are connected to the back end. Sign-in is a front-end demo only.
 
 ## Tech stack
 
@@ -36,7 +36,7 @@ StoneView/
         ├── mappers.py        # MongoDB reads and writes
         ├── mongo.py          # cached MongoClient and collection helper
         ├── sharepoint.py     # uploads quote attachments to SharePoint
-        ├── templates/        # homepage, signin, customer, admin
+        ├── templates/        # homepage, signin, customer, manage_gallery, gallery
         └── static/           # css, js, images
 ```
 
@@ -139,8 +139,8 @@ If SharePoint cannot be reached, the quote request is still saved, `upload_faile
 
 - **Sign-in** is checked in the browser by `static/js/main.js`. There is no server-side authentication.
 - **Customer area** (`customer.html`, `quotes.js`) shows sample quotes hard-coded in the script.
-- **Admin area** (`admin.html`, `admin.js`) keeps its materials and project entries in the browser's `localStorage`.
-- The customer and admin views exist in `views.py` but have no URL routes, and several links in the templates still point to static file names such as `signin.html` and `quote.html`.
+- **Manage gallery** (`/manage-gallery/`, `manage_gallery.html`, `manage-gallery.js`) saves kitchen and bathroom projects to MongoDB but is not protected by a sign-in yet.
+- Several links in the templates still point to static file names such as `signin.html` and `quote.html`.
 - The five-file and 10 MB limits on the quote form are checked only in the browser.
 - No automated tests.
 

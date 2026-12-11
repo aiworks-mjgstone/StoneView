@@ -1,5 +1,6 @@
 import base64
 import io
+import json
 from datetime import datetime
 
 from django.core.exceptions import ValidationError
@@ -145,3 +146,52 @@ class Handlers():
     def accept_quote(self, quote, data):
         """Validates the signature, then has the quote signed and saved. Raises ValueError if it is unusable."""
         return self.services.accept_quote(quote, data, self.read_signature(data["signature"]))
+
+    # ---- Manage gallery: kitchen and bathroom projects ----
+
+    PROJECT_LIMITS = {"title": 80, "location": 80, "about": 1200}
+    PROJECT_REQUIRED = {"title": "a title", "location": "a location", "about": "a description of the project"}
+    MAX_PROJECT_PICTURES = 60
+
+    def is_project_section(self, section):
+        return self.services.is_project_section(section)
+
+    def read_project_form(self, request):
+        """Collects the project form, sent as JSON. Returns None if the body cannot be read."""
+        try:
+            body = json.loads(request.body)
+        except ValueError:
+            return None
+        if not isinstance(body, dict):
+            return None
+        data = {field: str(body.get(field) or "").strip()[:limit] for field, limit in self.PROJECT_LIMITS.items()}
+        # Title and location are single lines
+        for field in ("title", "location"):
+            data[field] = " ".join(data[field].split())
+        pictures = body.get("pictures")
+        pictures = pictures if isinstance(pictures, list) else []
+        # File names only, each once, in the order they were chosen
+        data["pictures"] = list(dict.fromkeys(name for name in pictures if isinstance(name, str) and name))
+        return data
+
+    def missing_project_fields(self, data):
+        """Returns descriptions of the required project fields that are empty."""
+        return [label for field, label in self.PROJECT_REQUIRED.items() if not data[field]]
+
+    def media_images(self):
+        return self.services.media_images()
+
+    def open_media_thumbnail(self, file_name):
+        return self.services.open_media_thumbnail(file_name)
+
+    def projects(self, section):
+        return self.services.projects(section)
+
+    def create_project(self, section, data):
+        return self.services.create_project(section, data)
+
+    def delete_project(self, section, project_id):
+        return self.services.delete_project(section, project_id)
+
+    def open_project_picture(self, file_name, large=False):
+        return self.services.open_project_picture(file_name, large)

@@ -94,7 +94,7 @@
 
 <section class="sec spaces" id="spaces" aria-label="Kitchens and bathrooms">
   <div class="wrap">
-    <a class="space rv" href="#contact">
+    <a class="space rv" href="{% url 'kitchens' %}">
       <img src="{% static 'images/slide2.jpg' %}" alt="Black and white kitchen with stone benchtop and pendant lights">
       <span class="corner" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
       <div class="inner">
@@ -104,7 +104,7 @@
         <span class="btn">View kitchens</span>
       </div>
     </a>
-    <a class="space rv" href="#contact">
+    <a class="space rv" href="{% url 'bathrooms' %}">
       <img src="{% static 'images/slide3.jpg' %}" alt="Bathroom vanity with a dark marble top and undermount basin">
       <span class="corner" aria-hidden="true"></span><span class="corner br" aria-hidden="true"></span>
       <div class="inner">
@@ -237,7 +237,7 @@
       </div>
     </div>
     <div class="fcol"><h4>Information</h4><ul><li><a href="#about">About us</a></li><li><a href="{% url 'home' %}">Terms &amp; conditions</a></li><li><a href="#contact">Contact</a></li></ul></div>
-    <div class="fcol"><h4>Stone products</h4><ul><li><a href="#about">Quartz &amp; natural stone benchtops</a></li><li><a href="#spaces">Kitchens</a></li><li><a href="#spaces">Bathrooms</a></li></ul></div>
+    <div class="fcol"><h4>Stone products</h4><ul><li><a href="#about">Quartz &amp; natural stone benchtops</a></li><li><a href="{% url 'kitchens' %}">Kitchens</a></li><li><a href="{% url 'bathrooms' %}">Bathrooms</a></li></ul></div>
     <div class="fcol"><h4>Showroom</h4><ul><li>1 Anne St, Southport QLD 4215</li><li>+61 7 5503 1288</li><li>sales@mjgstone.com.au</li></ul></div>
   </div>
   <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. All rights reserved. | <span class="dev">Created by <a href="https://techmaverik.github.io/akhilpjacob/" target="_blank" rel="noopener">TechMaverik</a></span></span><a href="#top">Back to top ↑</a></div></div>

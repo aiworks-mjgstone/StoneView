@@ -7,6 +7,9 @@ urlpatterns = [
     # browsers request /favicon.ico on their own, whatever the page's <link> says
     path("favicon.ico", RedirectView.as_view(url=static("images/favicon.png"))),
     path("", views.home, name="home"),
+    path("kitchens/", views.gallery, {"section": "kitchen"}, name="kitchens"),
+    path("bathrooms/", views.gallery, {"section": "bathroom"}, name="bathrooms"),
+    path("gallery/picture/", views.gallery_picture, name="gallery_picture"),
     path("signin/", views.signin, name="signin"),
     path("track-order/", views.track_order, name="track_order"),
     path("signout/", views.signout, name="signout"),
@@ -15,5 +18,9 @@ urlpatterns = [
     path("customer-dashboard/", views.customer_dashboard, name="customer_dashboard"),
     path("customer-dashboard/quotes/<int:quote_id>/pdf/", views.quote_pdf, name="quote_pdf"),
     path("customer-dashboard/quotes/<int:quote_id>/accept/", views.quote_accept, name="quote_accept"),
-    path("admin-dashboard/", views.admin_dashboard, name="admin_dashboard"),
+    path("manage-gallery/", views.manage_gallery, name="manage_gallery"),
+    path("manage-gallery/media/", views.manage_gallery_media, name="manage_gallery_media"),
+    path("manage-gallery/media/thumbnail/", views.manage_gallery_thumbnail, name="manage_gallery_thumbnail"),
+    path("manage-gallery/projects/<str:section>/", views.manage_gallery_projects, name="manage_gallery_projects"),
+    path("manage-gallery/projects/<str:section>/<str:project_id>/", views.manage_gallery_project, name="manage_gallery_project"),
 ]

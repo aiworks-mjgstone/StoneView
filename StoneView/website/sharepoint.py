@@ -109,11 +109,11 @@ APPROVED_PREFIX = "approved-"
 _QUOTE_FILE = re.compile(r"_(\d+)_rev(\d+)\.pdf$", re.IGNORECASE)
 
 
-def _children(drive_id, path):
+def _children(drive_id, path, select="id,name,folder,file"):
     """Lists a folder's items; an absent folder is treated as empty."""
     items = []
     url = f"{GRAPH}/drives/{drive_id}/root:/{quote(path)}:/children"
-    params = {"$top": 200, "$select": "id,name,folder,file"}
+    params = {"$top": 200, "$select": select}
     while url:
         response = requests.get(url, headers=_headers(), params=params, timeout=TIMEOUT)
         if response.status_code == 404:
@@ -189,5 +189,53 @@ def open_file(item_id):
         stream=True,
         timeout=120,
     )
+    response.raise_for_status()
+    return response
+
+
+# ---- Pictures for the website's projects ----
+# The Instagram images that scripts/instagramer.py copies into the library
+MEDIA_FOLDER = "Media/Instagram"
+# Longest side, in pixels, of the previews shown on the Manage gallery page and the gallery grids
+MEDIA_THUMBNAIL = "c480x480"
+# ... and of a picture opened full screen in the public galleries
+MEDIA_LARGE = "c1600x1600"
+
+
+def list_media_images():
+    """The pictures in the media folder, newest first: [{"file_name", "item_id", "path", "web_url"}]."""
+    items = _children(_get_drive_id(), MEDIA_FOLDER, "id,name,file,webUrl")
+    images = [
+        {
+            "file_name": item["name"],
+            "item_id": item["id"],
+            "path": f"{MEDIA_FOLDER}/{item['name']}",
+            "web_url": item.get("webUrl"),
+        }
+        for item in items
+        if item.get("file", {}).get("mimeType", "").startswith("image/")
+    ]
+    # File names start with the date of the post
+    return sorted(images, key=lambda image: image["file_name"], reverse=True)
+
+
+def open_media_thumbnail(file_name, size=MEDIA_THUMBNAIL):
+    """Starts downloading a resized copy of a media picture; the caller streams and closes the response.
+
+    The picture is addressed by its name inside the media folder, so nothing
+    outside that folder can be reached. Returns None if there is no such picture.
+    """
+    if not file_name or file_name in (".", "..") or re.search(r'[/\\"*:<>?|#%~]', file_name):
+        return None
+    response = requests.get(
+        f"{GRAPH}/drives/{_get_drive_id()}/root:/{quote(MEDIA_FOLDER + '/' + file_name)}:"
+        f"/thumbnails/0/{size}/content",
+        headers=_headers(),
+        stream=True,
+        timeout=TIMEOUT,
+    )
+    if response.status_code in (400, 404):
+        response.close()
+        return None
     response.raise_for_status()
     return response

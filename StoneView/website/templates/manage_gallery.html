@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manage gallery | MJG Stone</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon.png' %}?v=2">
+<link rel="shortcut icon" href="{% static 'images/favicon.png' %}?v=2">
+<link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=10">
+</head>
+<body id="top" class="manage-page">
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="cursor-light" aria-hidden="true"></div>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="homepage.html" aria-label="MJG Stone home">
+      <img src="{% static 'images/logo-light.png' %}" alt="" width="58" height="58">
+      <span class="word">MJG Stone<small>Superior Stone, Gold Coast</small></span>
+    </a>
+    <nav aria-label="Manage gallery">
+      <ul class="menu" id="menu">
+        <li><a href="{% url 'manage_gallery' %}" aria-current="page">Manage gallery</a></li>
+        <li><a href="homepage.html">View site</a></li>
+        <li class="menu-cta"><a href="{% url 'home' %}" data-back>Back</a></li>
+      </ul>
+    </nav>
+    <a class="btn solid" href="{% url 'home' %}" data-back>Back</a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">Menu<span></span><span></span><span></span></button>
+  </div>
+</header>
+
+<main>
+<section class="sec manage" aria-labelledby="manage-title" data-media-url="{% url 'manage_gallery_media' %}" data-thumbnail-url="{% url 'manage_gallery_thumbnail' %}">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="eyebrow">Manage gallery</p>
+      <h1 id="manage-title">Manage your <strong>kitchen and bathroom galleries.</strong></h1>
+      <p class="page-note">Projects are saved to the website database. Their pictures are chosen from the Instagram folder in SharePoint.</p>
+    </div>
+
+    <div class="manage-tabs" role="tablist" aria-label="Gallery sections">
+      <button class="manage-tab" role="tab" id="tab-kitchen" aria-selected="true" aria-controls="panel-kitchen">Kitchen</button>
+      <button class="manage-tab" role="tab" id="tab-bathroom" aria-selected="false" aria-controls="panel-bathroom" tabindex="-1">Bathroom</button>
+    </div>
+
+    <div class="manage-panel" role="tabpanel" id="panel-kitchen" aria-labelledby="tab-kitchen" data-section="kitchen" data-projects-url="{% url 'manage_gallery_projects' 'kitchen' %}">
+      <div class="card">
+        <h2>Add a <strong>kitchen project</strong></h2>
+        <form class="proj-form" novalidate>
+          {% csrf_token %}
+          <div class="row2">
+            <div class="field">
+              <label for="kitchen-title">Title</label>
+              <input id="kitchen-title" name="title" type="text" maxlength="80" placeholder="e.g. Waterfall island in Calacatta quartz" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="kitchen-location">Location</label>
+              <input id="kitchen-location" name="location" type="text" maxlength="80" placeholder="e.g. Broadbeach Waters, QLD" autocomplete="off" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="kitchen-about">About the project</label>
+            <textarea id="kitchen-about" name="about" maxlength="1200" placeholder="Stone used, edge profile, what the client wanted and how it turned out." required></textarea>
+          </div>
+          <div class="field">
+            <span class="field-label" id="kitchen-pics-label">Pictures</span>
+            <div class="pic-grid" data-picked role="group" aria-labelledby="kitchen-pics-label">
+              <button type="button" class="pic pic-add" data-pick aria-haspopup="dialog"><span class="plus" aria-hidden="true">+</span><span>Choose from SharePoint</span></button>
+            </div>
+          </div>
+          <button class="btn solid" type="submit">Add kitchen project</button>
+        </form>
+        <div class="toast" role="status" aria-live="polite"></div>
+      </div>
+      <div class="cat-list" aria-live="polite"></div>
+    </div>
+
+    <div class="manage-panel" role="tabpanel" id="panel-bathroom" aria-labelledby="tab-bathroom" data-section="bathroom" data-projects-url="{% url 'manage_gallery_projects' 'bathroom' %}" hidden>
+      <div class="card">
+        <h2>Add a <strong>bathroom project</strong></h2>
+        <form class="proj-form" novalidate>
+          {% csrf_token %}
+          <div class="row2">
+            <div class="field">
+              <label for="bathroom-title">Title</label>
+              <input id="bathroom-title" name="title" type="text" maxlength="80" placeholder="e.g. Double vanity in honed marble" autocomplete="off" required>
+            </div>
+            <div class="field">
+              <label for="bathroom-location">Location</label>
+              <input id="bathroom-location" name="location" type="text" maxlength="80" placeholder="e.g. Burleigh Heads, QLD" autocomplete="off" required>
+            </div>
+          </div>
+          <div class="field">
+            <label for="bathroom-about">About the project</label>
+            <textarea id="bathroom-about" name="about" maxlength="1200" placeholder="Stone used, edge profile, what the client wanted and how it turned out." required></textarea>
+          </div>
+          <div class="field">
+            <span class="field-label" id="bathroom-pics-label">Pictures</span>
+            <div class="pic-grid" data-picked role="group" aria-labelledby="bathroom-pics-label">
+              <button type="button" class="pic pic-add" data-pick aria-haspopup="dialog"><span class="plus" aria-hidden="true">+</span><span>Choose from SharePoint</span></button>
+            </div>
+          </div>
+          <button class="btn solid" type="submit">Add bathroom project</button>
+        </form>
+        <div class="toast" role="status" aria-live="polite"></div>
+      </div>
+      <div class="cat-list" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="legal"><div class="wrap"><span>© 2026 MJG Stone. Manage gallery.</span><a href="#top">Back to top ↑</a></div></div>
+</footer>
+
+<dialog class="popup picker" id="picker" aria-labelledby="picker-title">
+  <header class="picker-head">
+    <div>
+      <h2 id="picker-title">Choose <strong>pictures.</strong></h2>
+      <p class="picker-count" id="picker-count" aria-live="polite"></p>
+    </div>
+    <div class="picker-filters">
+      <div class="field picker-search">
+        <label for="picker-search">Search by file name or date</label>
+        <input id="picker-search" type="search" placeholder="e.g. 2026-06" autocomplete="off">
+      </div>
+      <div class="field picker-sort">
+        <label for="picker-sort">Sort by</label>
+        <select id="picker-sort">
+          <option value="latest" selected>Latest first</option>
+          <option value="oldest">Oldest first</option>
+          <option value="selected">Selected first</option>
+        </select>
+      </div>
+    </div>
+  </header>
+  <div class="picker-body" id="picker-body">
+    <p class="cat-empty" id="picker-status" role="status">Loading pictures from SharePoint…</p>
+    <div class="pic-grid" id="picker-grid"></div>
+    <button type="button" class="btn picker-more" id="picker-more" hidden>Show more pictures</button>
+  </div>
+  <footer class="picker-foot">
+    <button type="button" class="btn" id="picker-cancel">Cancel</button>
+    <button type="button" class="btn solid" id="picker-done">Use selected pictures</button>
+  </footer>
+</dialog>
+
+<script src="{% static 'js/main.js' %}?v=2"></script>
+<script src="{% static 'js/manage-gallery.js' %}?v=5"></script>
+</body>
+</html>

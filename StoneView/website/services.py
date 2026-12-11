@@ -13,7 +13,10 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 from .mappers import Mappers
-from .sharepoint import approved_location, list_generated_quotes, open_file, upload_approved_quote, upload_quote_files
+from .sharepoint import (
+    MEDIA_LARGE, approved_location, list_generated_quotes, list_media_images, open_file, open_media_thumbnail,
+    upload_approved_quote, upload_quote_files,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -186,6 +189,71 @@ class Services():
             # The signed copy is saved; the dashboard still finds it in SharePoint
             logger.exception("Could not record approved_quote_location for quote %s", quote["quote_id"])
         return location
+
+    # ---- Manage gallery: kitchen and bathroom projects ----
+
+    def is_project_section(self, section):
+        return section in self.mappers.PROJECT_COLLECTIONS
+
+    def media_images(self):
+        """The SharePoint pictures a project can use, newest first."""
+        return list_media_images()
+
+    def open_media_thumbnail(self, file_name):
+        return open_media_thumbnail(file_name)
+
+    @staticmethod
+    def _describe_project(document):
+        """A project document in the form the Manage gallery page receives."""
+        created = document.get("created_at")
+        return {
+            "id": str(document["_id"]),
+            "title": document.get("title", ""),
+            "location": document.get("location", ""),
+            "about": document.get("about", ""),
+            "pictures": document.get("pictures", []),
+            "created_at": created.isoformat() if created else None,
+        }
+
+    def projects(self, section):
+        return [self._describe_project(document) for document in self.mappers.find_projects(section)]
+
+    def create_project(self, section, data):
+        """Saves the project in the section's collection and returns it.
+
+        Only the names of the chosen pictures come from the browser; their
+        SharePoint details are looked up here. Raises ValueError, with a message
+        for staff, if a chosen picture is no longer in SharePoint.
+        """
+        pictures = []
+        if data["pictures"]:
+            available = {image["file_name"]: image for image in list_media_images()}
+            gone = [name for name in data["pictures"] if name not in available]
+            if gone:
+                raise ValueError("These pictures are no longer in SharePoint: " + ", ".join(gone))
+            pictures = [available[name] for name in data["pictures"]]
+        document = {
+            "title": data["title"],
+            "location": data["location"],
+            "about": data["about"],
+            "pictures": pictures,
+            "created_at": timezone.now(),
+        }
+        document["_id"] = self.mappers.insert_project(section, document)
+        return self._describe_project(document)
+
+    def delete_project(self, section, project_id):
+        return self.mappers.delete_project(section, project_id)
+
+    def open_project_picture(self, file_name, large=False):
+        """Starts downloading a picture for the public galleries, or returns None.
+
+        Only pictures that a saved project uses are served, so visitors cannot
+        reach the rest of the media folder.
+        """
+        if not file_name or not self.mappers.is_project_picture(file_name):
+            return None
+        return open_media_thumbnail(file_name, MEDIA_LARGE) if large else open_media_thumbnail(file_name)
 
     @staticmethod
     def _find_acceptance_blanks(page):
