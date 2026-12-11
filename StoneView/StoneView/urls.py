@@ -1,5 +1,5 @@
 from django.templatetags.static import static
-from django.urls import path
+from django.urls import path, re_path
 from django.views.generic import RedirectView
 from website import views
 
@@ -31,4 +31,7 @@ urlpatterns = [
     # path("manage-gallery/media/thumbnail/", views.manage_gallery_thumbnail, name="manage_gallery_thumbnail"),
     # path("manage-gallery/projects/<str:section>/", views.manage_gallery_projects, name="manage_gallery_projects"),
     # path("manage-gallery/projects/<str:section>/<str:project_id>/", views.manage_gallery_project, name="manage_gallery_project"),
+    # Keep this last. Every address not listed above is recorded in the
+    # security database (incidents collection) and answered with the Nice Try page
+    re_path(r"^.*$", views.nice_try, name="nice_try"),
 ]

@@ -195,3 +195,22 @@ class Handlers():
 
     def open_project_picture(self, file_name, large=False):
         return self.services.open_project_picture(file_name, large)
+
+    # ---- Security incidents ----
+
+    # Addresses that browsers and search engines ask for on their own; a miss is not an incident
+    ROUTINE_PATHS = ("/robots.txt", "/sitemap.xml", "/apple-touch-icon", "/.well-known/", "/browserconfig.xml")
+
+    def is_routine_request(self, request):
+        return request.path.startswith(self.ROUTINE_PATHS)
+
+    def report_incident(self, request):
+        """Records the unlisted address that was requested. Returns the time it was recorded at."""
+        return self.services.report_incident(
+            request.method,
+            # The address as it was asked for, with its query string; cut so a huge one cannot bloat the record
+            request.get_full_path()[:2000],
+            request.META.get("REMOTE_ADDR"),
+            request.META.get("HTTP_X_FORWARDED_FOR", "")[:200] or None,
+            request.META.get("HTTP_USER_AGENT", "")[:500] or None,
+        )

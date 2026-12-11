@@ -572,6 +572,20 @@ button.pic:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
   .shot:hover,.shot:focus-visible{transform:none}
   .lightbox[open],.lightbox img.in,.lightbox.loading .lightbox-stage{animation:none}
 }
+/* ---------- Nice Try page (addresses the site does not have) ---------- */
+.nice-try .wrap{max-width:640px}
+.nice-try .card{text-align:center;justify-items:center;gap:18px}
+.nice-try .card .btn{justify-self:center;margin-top:8px}
+.nice-try .popup-icon{margin:0}
+.nice-try .eyebrow{justify-content:center}
+.nice-try h1{font-size:clamp(2.4rem,6vw,3.6rem);font-weight:300;letter-spacing:.02em}
+.nice-try h1 strong{font-weight:700;color:var(--gold)}
+.nice-try-lead{font-family:var(--display);font-size:.8rem;letter-spacing:.24em;text-transform:uppercase;color:var(--fg)!important}
+.nice-try-record{width:100%;margin:6px 0 0;padding:16px 18px;border:1px solid var(--line);background:var(--ink-3);display:grid;gap:10px;text-align:left}
+.nice-try-record div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline}
+.nice-try-record dt{font-family:var(--display);font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold)}
+.nice-try-record dd{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.82rem;color:var(--fg);overflow-wrap:anywhere}
+.nice-try-page footer .legal{border-top:0}
 /* ---------- Customer quotes page (demo) ---------- */
 .quote-list{display:grid;gap:16px}
 .quote{background:var(--ink-2);border:1px solid var(--line);min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 28px;padding:22px 24px}

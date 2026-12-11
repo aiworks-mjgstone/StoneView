@@ -98,3 +98,9 @@ class Mappers():
             get_collection(collection).count_documents({"pictures.file_name": file_name}, limit=1)
             for collection in self.PROJECT_COLLECTIONS.values()
         )
+
+    # In the security database: one document per request for an address the site does not have
+    INCIDENTS = "incidents"
+
+    def insert_incident(self, document):
+        return get_collection(self.INCIDENTS, settings.MONGO_SECURITY_DATABASE).insert_one(document).inserted_id

@@ -106,6 +106,8 @@ MONGO_URI = (
 MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
 # The quoting system's database: one document per generated quote PDF
 MONGO_QUOTES_DATABASE = os.environ.get("MONGOQUOTESDATABASE", "quotes")
+# Requests for addresses the site does not have are recorded here, in the "incidents" collection
+MONGO_SECURITY_DATABASE = os.environ.get("MONGOSECURITYDATABASE", "security")
 
 # SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
 # Files attached to a quote request are stored in

@@ -2,9 +2,12 @@ import logging
 
 from . import security_token
 from .handlers import Handlers
+from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.urls import Resolver404, resolve
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -350,3 +353,40 @@ def request_quote(request):
             extra_tags="quote-success",
         )
     return redirect("home")
+
+
+""" Security """
+
+
+# Exempt from the CSRF check so that unlisted addresses tried with POST, PUT or DELETE are recorded too
+@csrf_exempt
+@never_cache
+def nice_try(request):
+    """Every address that is not listed in urls.py: records the attempt and shows the Nice Try page."""
+    # /kitchens is /kitchens/ typed without its slash, not an attempt on an unlisted address
+    if request.method in ("GET", "HEAD") and not request.path.endswith("/"):
+        try:
+            if resolve(request.path + "/").func is not nice_try:
+                return redirect(request.path + "/" + ("?" + request.META["QUERY_STRING"] if request.META.get("QUERY_STRING") else ""), permanent=True)
+        except Resolver404:
+            pass
+    handlers = Handlers()
+    if handlers.is_routine_request(request):
+        return HttpResponse(status=404)
+    try:
+        reported_at = handlers.report_incident(request)
+    except Exception:
+        logger.exception("Could not record the incident for %s %s", request.method, request.get_full_path())
+        reported_at = None
+    return render(
+        request,
+        "nice_try.html",
+        {
+            "reported_at": reported_at,
+            # Shown in the showroom's time; the record itself is kept in UTC
+            "time_zone": settings.BUSINESS_TIME_ZONE,
+            "method": request.method,
+            "attempted": request.get_full_path()[:300],
+        },
+        status=404,
+    )

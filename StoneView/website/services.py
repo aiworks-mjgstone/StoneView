@@ -255,6 +255,22 @@ class Services():
             return None
         return open_media_thumbnail(file_name, MEDIA_LARGE) if large else open_media_thumbnail(file_name)
 
+    # ---- Security incidents ----
+
+    def report_incident(self, method, path, ip, forwarded_for, user_agent):
+        """Records a request for an address that is not in urls.py. Returns the time it was recorded at."""
+        attempted_at = timezone.now()
+        self.mappers.insert_incident({
+            "attempted_at": attempted_at,
+            "method": method,
+            "api_attempted": path,
+            "ip": ip,
+            # Set by proxies, and by anyone who cares to; kept beside the connection's own address
+            "forwarded_for": forwarded_for,
+            "user_agent": user_agent,
+        })
+        return attempted_at
+
     @staticmethod
     def _find_acceptance_blanks(page):
         """Returns {field: (x, y, width)}: where each blank line starts, its baseline and its length."""
