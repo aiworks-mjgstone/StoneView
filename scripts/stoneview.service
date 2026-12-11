@@ -1,0 +1,32 @@
+# /etc/systemd/system/stoneview.service
+[Unit]
+Description=StoneView Django site (gunicorn)
+Requires=stoneview.socket
+After=network-online.target
+
+[Service]
+User=MJGDev
+Group=www-data
+WorkingDirectory=/home/MJGDev/production/StoneView/StoneView
+RuntimeDirectory=stoneview
+ExecStart=/home/MJGDev/production/StoneView/.venv/bin/gunicorn \
+    --workers 3 \
+    --threads 2 \
+    --timeout 120 \
+    --access-logfile - \
+    --error-logfile - \
+    --bind unix:/run/stoneview/gunicorn.sock \
+    StoneView.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=false
+ReadWritePaths=/home/MJGDev/production/StoneView
+
+[Install]
+WantedBy=multi-user.target

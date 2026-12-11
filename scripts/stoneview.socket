@@ -1,0 +1,11 @@
+# /etc/systemd/system/stoneview.socket
+[Unit]
+Description=StoneView gunicorn socket
+
+[Socket]
+ListenStream=/run/stoneview/gunicorn.sock
+SocketUser=www-data
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target
