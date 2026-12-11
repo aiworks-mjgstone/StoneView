@@ -174,15 +174,21 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
-# nginx terminates TLS, so Django has to be told the original scheme.
+# Flip to 1 in .env once TLS is actually serving (Appendix A)
+HTTPS_ENABLED = os.environ.get("DJANGO_HTTPS", "0") == "1"
+
+# Keep this regardless of HTTPS_ENABLED. nginx reports the real scheme, and
 # security_token.py sets the sign-in cookie with secure=request.is_secure(),
-# so without this the mjg_customer JWT goes out with no Secure flag.
+# so this has to be accurate in both directions.
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in ALLOWED_HOSTS]
-CSRF_COOKIE_SECURE = not DEBUG
-SECURE_HSTS_SECONDS = 0 if DEBUG else 31536000
-SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+SECURE_SSL_REDIRECT = HTTPS_ENABLED
+CSRF_COOKIE_SECURE = HTTPS_ENABLED
+SECURE_HSTS_SECONDS = 31536000 if HTTPS_ENABLED else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS_ENABLED
+
+scheme = "https" if HTTPS_ENABLED else "http"
+CSRF_TRUSTED_ORIGINS = [f"{scheme}://{h}" for h in ALLOWED_HOSTS]
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
