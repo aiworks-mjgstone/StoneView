@@ -200,6 +200,9 @@ MEDIA_FOLDER = "Media/Instagram"
 MEDIA_THUMBNAIL = "c480x480"
 # ... and of a picture opened full screen in the public galleries
 MEDIA_LARGE = "c1600x1600"
+# ... and of the home page's background, which fills the screen: scaled to fit
+# inside this box without cropping (no "c"), the page itself crops it to the screen
+MEDIA_HERO = "2560x2560"
 
 
 def list_media_images():

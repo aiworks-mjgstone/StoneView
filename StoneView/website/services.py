@@ -14,7 +14,7 @@ from reportlab.pdfgen import canvas
 
 from .mappers import Mappers
 from .sharepoint import (
-    MEDIA_LARGE, approved_location, list_generated_quotes, list_media_images, open_file, open_media_thumbnail,
+    MEDIA_HERO, MEDIA_LARGE, approved_location, list_generated_quotes, list_media_images, open_file, open_media_thumbnail,
     upload_approved_quote, upload_quote_files,
 )
 
@@ -245,15 +245,27 @@ class Services():
     def delete_project(self, section, project_id):
         return self.mappers.delete_project(section, project_id)
 
-    def open_project_picture(self, file_name, large=False):
-        """Starts downloading a picture for the public galleries, or returns None.
+    def homepage_background(self):
+        """File name of the picture chosen as the home page's background, or None for the site's own."""
+        return self.mappers.find_homepage_background()
 
-        Only pictures that a saved project uses are served, so visitors cannot
-        reach the rest of the media folder.
+    PICTURE_SIZES = {"large": MEDIA_LARGE, "hero": MEDIA_HERO}
+
+    def open_project_picture(self, file_name, size=None):
+        """Starts downloading a picture for the public pages, or returns None.
+
+        size is "large" for the galleries' full-screen view, "hero" for the
+        home page's background, anything else for the small preview. Only
+        pictures that a saved project uses, and the home page's background,
+        are served, so visitors cannot reach the rest of the media folder.
         """
-        if not file_name or not self.mappers.is_project_picture(file_name):
+        if not file_name:
             return None
-        return open_media_thumbnail(file_name, MEDIA_LARGE) if large else open_media_thumbnail(file_name)
+        if not self.mappers.is_project_picture(file_name) and file_name != self.mappers.find_homepage_background():
+            return None
+        if size in self.PICTURE_SIZES:
+            return open_media_thumbnail(file_name, self.PICTURE_SIZES[size])
+        return open_media_thumbnail(file_name)
 
     # ---- Security incidents ----
 

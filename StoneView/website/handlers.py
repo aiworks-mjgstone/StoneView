@@ -193,8 +193,11 @@ class Handlers():
     def delete_project(self, section, project_id):
         return self.services.delete_project(section, project_id)
 
-    def open_project_picture(self, file_name, large=False):
-        return self.services.open_project_picture(file_name, large)
+    def open_project_picture(self, file_name, size=None):
+        return self.services.open_project_picture(file_name, size)
+
+    def homepage_background(self):
+        return self.services.homepage_background()
 
     # ---- Security incidents ----
 

@@ -99,6 +99,16 @@ class Mappers():
             for collection in self.PROJECT_COLLECTIONS.values()
         )
 
+    # One document per page of the website, saved by the quoting system's Manage Website page.
+    # The home page's is _id "homepage": {"background": <picture, as on a project> or None}
+    SETTINGS = "website-settings"
+    HOMEPAGE_ID = "homepage"
+
+    def find_homepage_background(self):
+        """File name of the picture chosen as the home page's background, or None for the site's own."""
+        document = get_collection(self.SETTINGS).find_one({"_id": self.HOMEPAGE_ID}, {"background.file_name": 1})
+        return ((document or {}).get("background") or {}).get("file_name") or None
+
     # In the security database: one document per request for an address the site does not have
     INCIDENTS = "incidents"
 

@@ -17,7 +17,14 @@ logger = logging.getLogger(__name__)
 
 
 def home(request):
-    return render(request, "homepage.html")
+    """The home page. Its background is the picture chosen on the quoting system's Manage Website page, if any."""
+    try:
+        background = Handlers().homepage_background()
+    except Exception:
+        # The page still opens, with the site's own picture
+        logger.exception("Could not load the home page background")
+        background = None
+    return render(request, "homepage.html", {"background": background})
 
 
 def signin(request):
@@ -180,10 +187,11 @@ def gallery(request, section):
 
 @require_GET
 def gallery_picture(request):
-    """Streams a project picture (?name=<file name>) from SharePoint; ?size=large for the full-screen view."""
+    """Streams a project picture (?name=<file name>) from SharePoint; ?size=large for the
+    full-screen view, ?size=hero for the home page's background."""
     name = request.GET.get("name", "")
     try:
-        upstream = Handlers().open_project_picture(name, request.GET.get("size") == "large")
+        upstream = Handlers().open_project_picture(name, request.GET.get("size"))
     except Exception:
         logger.exception("Could not load the gallery picture %s", name)
         return HttpResponse(status=502)
