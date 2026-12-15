@@ -29,6 +29,7 @@ StoneView/
     │   ├── urls.py           # URL routes
     │   ├── asgi.py
     │   └── wsgi.py
+    ├── staticfiles/          # all css, js and images (the only static folder)
     └── website/              # the only app
         ├── views.py          # page views and the request_quote view
         ├── handlers.py       # reads request data
@@ -36,8 +37,7 @@ StoneView/
         ├── mappers.py        # MongoDB reads and writes
         ├── mongo.py          # cached MongoClient and collection helper
         ├── sharepoint.py     # uploads quote attachments to SharePoint
-        ├── templates/        # homepage, signin, customer, manage_gallery, gallery
-        └── static/           # css, js, images
+        └── templates/        # homepage, signin, customer, manage_gallery, gallery
 ```
 
 ### Request flow
@@ -137,7 +137,7 @@ If SharePoint cannot be reached, the quote request is still saved, `upload_faile
 
 ## Not built yet
 
-- **Sign-in** is checked in the browser by `static/js/main.js`. There is no server-side authentication.
+- **Sign-in** is checked in the browser by `staticfiles/js/main.js`. There is no server-side authentication.
 - **Customer area** (`customer.html`, `quotes.js`) shows sample quotes hard-coded in the script.
 - **Manage gallery** (`/manage-gallery/`, `manage_gallery.html`, `manage-gallery.js`) saves kitchen and bathroom projects to MongoDB but is not protected by a sign-in yet.
 - Several links in the templates still point to static file names such as `signin.html` and `quote.html`.

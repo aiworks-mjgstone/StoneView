@@ -172,7 +172,10 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = "static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+# All images, CSS and JavaScript live in this one folder. Django serves them from
+# here in development and nginx serves the same folder in production, so there is
+# no STATIC_ROOT and no collectstatic step.
+STATICFILES_DIRS = [BASE_DIR / "staticfiles"]
 
 # Flip to 1 in .env once TLS is actually serving (Appendix A)
 HTTPS_ENABLED = os.environ.get("DJANGO_HTTPS", "0") == "1"

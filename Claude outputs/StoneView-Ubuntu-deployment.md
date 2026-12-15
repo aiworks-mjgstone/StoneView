@@ -42,7 +42,7 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ["DJANGO_ALLOWED_HOSTS"].split(","
 ### 1.2 Add near the static files section
 
 ```python
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "staticfiles"]
 
 # Flip to 1 in .env once TLS is actually serving (Appendix A)
 HTTPS_ENABLED = os.environ.get("DJANGO_HTTPS", "0") == "1"
@@ -121,7 +121,7 @@ The nested `StoneView/StoneView/` matters, because `settings.py` resolves `.env`
 ├── scripts/
 └── StoneView/                            <- run manage.py and gunicorn from here
     ├── manage.py
-    ├── staticfiles/                      <- created by collectstatic
+    ├── staticfiles/                      <- all images, css and js; in git, served by nginx
     ├── Certificates/                     <- unused in this pass
     ├── StoneView/                        <- settings.py, wsgi.py
     └── website/
@@ -195,14 +195,11 @@ Everything else in `settings.py` (`PGPORT`, `MONGOPORT`, `MONGOAUTH`, `MONGODATA
 
 ---
 
-## 6. Collect static files
+## 6. Static files
 
-```bash
-cd /home/MJGDev/production/StoneView/StoneView
-../.venv/bin/python manage.py collectstatic --noinput
-```
-
-Raises `ImproperlyConfigured` if you skipped `STATIC_ROOT` in 1.2. No `migrate` step follows.
+Nothing to run. All images, CSS and JavaScript are kept in `StoneView/staticfiles/`, which comes with
+the repository and is the folder nginx serves at `/static/`. There is no `STATIC_ROOT` and no
+`collectstatic` step. No `migrate` step follows.
 
 Confirm settings load cleanly:
 
@@ -398,13 +395,11 @@ go-live, not as a follow-up.
 cd /home/MJGDev/production/StoneView
 git pull
 .venv/bin/pip install -r requirements.txt
-cd StoneView
-../.venv/bin/python manage.py collectstatic --noinput
 sudo systemctl restart stoneview.service
 ```
 
-No migrations, ever. A template or Python change needs the restart; a change under `website/static/` needs
-the `collectstatic` too.
+No migrations, ever. A template or Python change needs the restart; a change under `staticfiles/` is live
+as soon as it is pulled.
 
 ---
 
@@ -423,7 +418,7 @@ tail -f /var/log/nginx/stoneview.error.log      # nginx
 | 400 Bad Request on every page | the hostname isn't in `DJANGO_ALLOWED_HOSTS` |
 | Homepage loads, every form fails CSRF | `CSRF_COOKIE_SECURE` is `True` while serving HTTP, or `CSRF_TRUSTED_ORIGINS` has the wrong scheme |
 | Browser can't connect at all, no nginx log | `SECURE_SSL_REDIRECT` is `True` with no TLS listener |
-| Static files 404 | `collectstatic` not run, or the nginx `alias` path/trailing slash is wrong |
+| Static files 404 | the nginx `alias` path/trailing slash is wrong, or the file is not in `staticfiles/` |
 | Flood of incidents in the `security` DB | static requests reaching Django instead of nginx |
 | `upload_failed: true` on saved quotes | Graph credentials or SharePoint permissions |
 
