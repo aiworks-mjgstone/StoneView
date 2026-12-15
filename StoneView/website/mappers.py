@@ -1,6 +1,7 @@
 from bson import ObjectId
 from bson.errors import InvalidId
 from django.conf import settings
+from pymongo import ReturnDocument
 
 from .mongo import get_collection
 from .postgres import get_connection
@@ -20,6 +21,32 @@ class Mappers():
 
     def insert_quote_request(self, document):
         return get_collection(self.QUOTE_REQUESTS).insert_one(document).inserted_id
+
+    # In StoneFlow's database: one document per notification shown to a member of staff
+    NOTIFICATIONS = "notifications"
+
+    def insert_notifications(self, documents):
+        return get_collection(self.NOTIFICATIONS, settings.MONGO_STONEFLOW_DATABASE).insert_many(documents).inserted_ids
+
+    # Running numbers: one document per day of quote requests, _id "quote-requests-<YYYYMMDD>"
+    COUNTERS = "counters"
+
+    def next_quote_request_number(self, day):
+        """The next number for the day's quote requests, starting at 1. The count is kept by
+        MongoDB in one step, so two requests arriving together never get the same number."""
+        counter = get_collection(self.COUNTERS).find_one_and_update(
+            {"_id": f"quote-requests-{day}"},
+            {"$inc": {"number": 1}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return counter["number"]
+
+    # In StoneFlow's database: one document per email, which StoneFlow sends
+    EMAILS = "email"
+
+    def insert_email(self, document):
+        return get_collection(self.EMAILS, settings.MONGO_STONEFLOW_DATABASE).insert_one(document).inserted_id
 
     def find_customers_by_email(self, email):
         """Customers in PostgreSQL whose email matches, ignoring case and surrounding spaces."""

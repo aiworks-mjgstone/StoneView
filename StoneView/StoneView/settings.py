@@ -113,6 +113,22 @@ MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
 MONGO_QUOTES_DATABASE = os.environ.get("MONGOQUOTESDATABASE", "quotes")
 # Requests for addresses the site does not have are recorded here, in the "incidents" collection
 MONGO_SECURITY_DATABASE = os.environ.get("MONGOSECURITYDATABASE", "security")
+# StoneFlow's database: emails waiting to be sent are queued in its "email" collection
+MONGO_STONEFLOW_DATABASE = os.environ.get("MONGOSTONEFLOWDATABASE", "stoneflow")
+
+# The confirmation email queued for a customer when they request a quote
+QUOTE_EMAIL_FROM = os.environ.get("QUOTE_EMAIL_FROM", "sales@mjgstone.com.au")
+QUOTE_EMAIL_SUBJECT = "We've received your quote request"
+# ... and the details it quotes; the reply time matches the note under the quote form
+QUOTE_REPLY_TIME = "1 business day"
+# The staff told, in StoneFlow's "notifications" collection, about each new quote request: name -> user
+QUOTE_NOTIFY_STAFF = {"Reece": "reece@mjgstone.com.au", "Naomi": "naomi@mjgstone.com.au"}
+# ... and the name those notifications are signed with
+NOTIFICATION_SENDER = "StoneFlow AI"
+BUSINESS_NAME = "MJG Stone"
+BUSINESS_EMAIL = "sales@mjgstone.com.au"
+BUSINESS_PHONE = "+61 7 5503 1288"
+BUSINESS_WEBSITE = os.environ.get("BUSINESS_WEBSITE", "https://mjgstone.com.au")
 
 # SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
 # Files attached to a quote request are stored in

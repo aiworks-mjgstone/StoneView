@@ -45,6 +45,44 @@ SIGNATURE_HEIGHT = 26  # points; the room above the "Signed" line
 SIGNATURE_INK = (17, 17, 17)  # colour the signature is printed in
 
 
+# ---- Quote request confirmation email ----
+QUOTE_CONFIRMATION = """Hi {name},
+
+Thank you for your quote request. This email confirms that we have received it.
+
+Request details
+Reference number: {reference}
+Submitted on: {date}
+Files received: {files}
+
+Our team will review your request and get back to you with a quote within {reply_time}. If we need any further information, we will contact you at this email address.
+
+If you have any questions in the meantime, or need to update your request, please contact us at {email} or {phone} and quote your reference number.
+
+Kind regards,
+{company}
+{website}
+"""
+
+
+# ---- Quote request notification for staff ----
+QUOTE_NOTIFICATION = """Hi {staff},
+
+A new quote request has been submitted through the website and is awaiting your review.
+
+Request details
+Reference number: {reference}
+Customer: {customer}
+Contact: {email} | {phone}
+Submitted on: {submitted}
+Files uploaded: {files}
+
+{review}
+
+This is an automated notification from {sender}.
+"""
+
+
 class Services():
     def __init__(self):
         self.mappers = Mappers()
@@ -62,7 +100,106 @@ class Services():
                 logger.exception("SharePoint upload failed for quote request from %s", data["email"])
                 data["upload_failed"] = True
         data["created_at"] = timezone.now()
-        return self.mappers.insert_quote_request(data)
+        data["reference"] = self._new_reference()
+        request_id = self.mappers.insert_quote_request(data)
+        file_names = [file.name for file in files or []]
+        try:
+            self._queue_quote_confirmation(data, file_names)
+        except Exception:
+            # The request is saved; only its confirmation email is missing
+            logger.exception("Could not queue the confirmation email for quote request %s", data["reference"])
+        try:
+            self._notify_staff_of_quote_request(data, file_names)
+        except Exception:
+            logger.exception("Could not notify staff of quote request %s", data["reference"])
+        return request_id
+
+    def _new_reference(self):
+        """A reference number the customer can quote: QR-<date at the showroom>-<the day's running number>,
+        e.g. QR-20261215-003 for the third request of 15 December 2026."""
+        day = f"{self.today():%Y%m%d}"
+        return f"QR-{day}-{self.mappers.next_quote_request_number(day):03d}"
+
+    def _notify_staff_of_quote_request(self, data, file_names):
+        """Adds a notification about the quote request, one per member of staff, to StoneFlow's
+        notifications collection. viewed is False until that person has seen it."""
+        submitted = data["created_at"].astimezone(ZoneInfo(settings.BUSINESS_TIME_ZONE))
+        if data["upload_failed"]:
+            files = "The customer's files could not be saved; please ask for them again."
+        else:
+            files = ", ".join(file_names) or "None"
+        # There is no page for a quote request yet; its files are in the customer's SharePoint
+        # folder, which is the address of any one of them without the file name
+        folder = data["files"][0].rsplit("/", 1)[0] if data["files"] else ""
+        review = f"Please review the request and prepare a quote: {folder}" if folder else (
+            "Please review the request and prepare a quote."
+        )
+        submitted_text = f"{submitted:%-d %B %Y, %-I:%M %p}"
+        self.mappers.insert_notifications([
+            {
+                "user": user,
+                "reference": data["reference"],
+                # What the quoting system's home page lists: a heading, one line under it,
+                # and the details shown when the notification is opened
+                "title": "New quote request",
+                "summary": f"{data['name']} · {data['reference']}",
+                "details": [
+                    {"label": "Reference", "value": data["reference"]},
+                    {"label": "Customer", "value": data["name"]},
+                    {"label": "Email", "value": data["email"]},
+                    {"label": "Phone", "value": data["phone"]},
+                    {"label": "Submitted", "value": submitted_text},
+                    {"label": "Files", "value": files},
+                ],
+                "link": folder,
+                "link_label": "Open customer files" if folder else "",
+                # The same, as a message in full
+                "notification": QUOTE_NOTIFICATION.format(
+                    staff=staff,
+                    reference=data["reference"],
+                    customer=data["name"],
+                    email=data["email"],
+                    phone=data["phone"],
+                    submitted=submitted_text,
+                    files=files,
+                    review=review,
+                    sender=settings.NOTIFICATION_SENDER,
+                ),
+                "date": data["created_at"],
+                "viewed": False,
+            }
+            for staff, user in settings.QUOTE_NOTIFY_STAFF.items()
+        ])
+
+    def _queue_quote_confirmation(self, data, file_names):
+        """Queues the email confirming a quote request in StoneFlow's email collection.
+
+        StoneFlow sends it: sent is False until it has.
+        """
+        if data["upload_failed"]:
+            files = f"We could not save your files. Please email them to {settings.BUSINESS_EMAIL}."
+        else:
+            files = ", ".join(file_names) or "None"
+        body = QUOTE_CONFIRMATION.format(
+            name=data["name"],
+            reference=data["reference"],
+            date=f"{self.today():%-d %B %Y}",
+            files=files,
+            reply_time=settings.QUOTE_REPLY_TIME,
+            email=settings.BUSINESS_EMAIL,
+            phone=settings.BUSINESS_PHONE,
+            company=settings.BUSINESS_NAME,
+            website=settings.BUSINESS_WEBSITE,
+        )
+        self.mappers.insert_email({
+            "from": settings.QUOTE_EMAIL_FROM,
+            "to": data["email"],
+            # The quote request this email confirms (customer-quote-requests.reference)
+            "reference": data["reference"],
+            "subject": settings.QUOTE_EMAIL_SUBJECT,
+            "body": body,
+            "sent": False,
+        })
 
     @staticmethod
     def _phone_digits(phone):
