@@ -2,6 +2,7 @@ import base64
 import io
 import json
 from datetime import datetime
+from ipaddress import ip_address
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -207,13 +208,43 @@ class Handlers():
     def is_routine_request(self, request):
         return request.path.startswith(self.ROUTINE_PATHS)
 
+    @staticmethod
+    def client_ip(request):
+        """The visitor's IP address, or None if it cannot be read.
+
+        In production nginx passes requests on through a local socket, so the connection has
+        no address of its own and the visitor's is in the X-Real-IP header, which nginx sets
+        itself. The header is believed only then: on a direct connection anyone could write
+        another visitor's address in it and have them blocked."""
+        address = request.META.get("REMOTE_ADDR") or ""
+        try:
+            local = not address or ip_address(address).is_loopback
+        except ValueError:
+            local = False
+        if local:
+            address = request.META.get("HTTP_X_REAL_IP", "").strip() or address
+        try:
+            return str(ip_address(address))
+        except ValueError:
+            return None
+
+    def is_blocked(self, request):
+        """Whether the request comes from an IP address in the culprits collection."""
+        return self.services.is_blocked(self.client_ip(request))
+
+    def blocked_culprits(self):
+        return self.services.blocked_culprits()
+
+    def allow_culprit(self, ip):
+        return self.services.allow_culprit(ip)
+
     def report_incident(self, request):
         """Records the unlisted address that was requested. Returns the time it was recorded at."""
         return self.services.report_incident(
             request.method,
             # The address as it was asked for, with its query string; cut so a huge one cannot bloat the record
             request.get_full_path()[:2000],
-            request.META.get("REMOTE_ADDR"),
+            self.client_ip(request),
             request.META.get("HTTP_X_FORWARDED_FOR", "")[:200] or None,
             request.META.get("HTTP_USER_AGENT", "")[:500] or None,
         )

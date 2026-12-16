@@ -1,7 +1,8 @@
 import io
 import logging
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
+from ipaddress import ip_address
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -406,19 +407,85 @@ class Services():
 
     # ---- Security incidents ----
 
+    # How many of the attempts that led to a block are copied onto the culprit's document
+    CULPRIT_ATTEMPTS_KEPT = 20
+    # Set once the incidents collection has its index, so it is asked for once per process
+    _incidents_indexed = False
+
     def report_incident(self, method, path, ip, forwarded_for, user_agent):
-        """Records a request for an address that is not in urls.py. Returns the time it was recorded at."""
+        """Records a request for an address that is not in urls.py. Returns the time it was recorded at.
+
+        An IP address that keeps doing it is added to the culprits and refused from then on."""
         attempted_at = timezone.now()
         self.mappers.insert_incident({
             "attempted_at": attempted_at,
             "method": method,
             "api_attempted": path,
+            # The visitor's address (see Handlers.client_ip); None if it could not be read
             "ip": ip,
             # Set by proxies, and by anyone who cares to; kept beside the connection's own address
             "forwarded_for": forwarded_for,
             "user_agent": user_agent,
         })
+        try:
+            self._block_repeat_offender(ip, attempted_at)
+        except Exception:
+            # The incident itself is recorded; the address is looked at again on its next attempt
+            logger.exception("Could not check whether %s should be blocked", ip)
         return attempted_at
+
+    def _block_repeat_offender(self, ip, attempted_at):
+        """Blocks the address once it has made CULPRIT_ATTEMPTS attempts within CULPRIT_WINDOW_MINUTES."""
+        # This machine's own address is never blocked: it is what every visitor would appear
+        # as if the proxy stopped passing their address on
+        if not ip or ip_address(ip).is_loopback:
+            return
+        if not Services._incidents_indexed:
+            self.mappers.index_incidents()
+            Services._incidents_indexed = True
+        since = attempted_at - timedelta(minutes=settings.CULPRIT_WINDOW_MINUTES)
+        # An address that was blocked before and allowed again starts from a clean count:
+        # only what it has done since that block is held against it
+        culprit = self.mappers.find_culprit(ip)
+        blocked_at = (culprit or {}).get("blocked_at")
+        if blocked_at:
+            if blocked_at.tzinfo is None:
+                blocked_at = blocked_at.replace(tzinfo=dt_timezone.utc)
+            since = max(since, blocked_at)
+        incidents = self.mappers.find_incidents(ip, since)
+        if len(incidents) < settings.CULPRIT_ATTEMPTS:
+            return
+        blocked = self.mappers.block_culprit(ip, {
+            "blocked_at": timezone.now(),
+            "offense": (
+                f"{len(incidents)} requests for addresses the website does not have "
+                f"within {settings.CULPRIT_WINDOW_MINUTES} minutes"
+            ),
+            "attempts": [
+                {
+                    "attempted_at": incident["attempted_at"],
+                    "method": incident.get("method"),
+                    "api_attempted": incident.get("api_attempted"),
+                    "user_agent": incident.get("user_agent"),
+                }
+                for incident in incidents[-self.CULPRIT_ATTEMPTS_KEPT:]
+            ],
+        })
+        if blocked:
+            logger.warning("Blocked %s after %d requests for addresses the website does not have", ip, len(incidents))
+
+    def is_blocked(self, ip):
+        """Whether the address is among the culprits and has not been allowed again."""
+        if not ip:
+            return False
+        return self.mappers.refuse_culprit(ip, timezone.now())
+
+    def blocked_culprits(self):
+        return self.mappers.find_blocked_culprits()
+
+    def allow_culprit(self, ip):
+        """Lets a blocked address in again. False if it was not blocked."""
+        return self.mappers.allow_culprit(ip, timezone.now())
 
     @staticmethod
     def _find_acceptance_blanks(page):
