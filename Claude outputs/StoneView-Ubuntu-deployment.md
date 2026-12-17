@@ -54,8 +54,8 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SECURE_SSL_REDIRECT = HTTPS_ENABLED
 CSRF_COOKIE_SECURE = HTTPS_ENABLED
-SECURE_HSTS_SECONDS = 31536000 if HTTPS_ENABLED else 0
-SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS_ENABLED
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "300")) if HTTPS_ENABLED else 0
+SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS_ENABLED and os.environ.get("DJANGO_HSTS_SUBDOMAINS", "0") == "1"
 
 scheme = "https" if HTTPS_ENABLED else "http"
 CSRF_TRUSTED_ORIGINS = [f"{scheme}://{h}" for h in ALLOWED_HOSTS]
@@ -432,36 +432,141 @@ unit; don't fold it into the web service.
 
 ---
 
-## Appendix A — switching TLS on later
+## Appendix A — switching HTTPS on for www.mjgstone.com.au
 
-1. Decide which certificate you're using. `StoneView/Certificates/` holds `OriginCertificate.pem` and
-   `PrivateKey.key`, which look like a **Cloudflare Origin CA** pair. Browsers won't trust those unless
-   the domain is proxied through Cloudflare (orange cloud). If MJG Stone isn't on Cloudflare, no nginx
-   config will make them validate — use Let's Encrypt instead:
-   `sudo apt install certbot python3-certbot-nginx && sudo certbot --nginx -d yourdomain.com.au -d www.yourdomain.com.au`
-2. If you do use the files in the project tree, take the key away from the app user. nginx's master runs
-   as root and reads it before dropping to `www-data`, so root-only access costs nothing and means a
-   compromise of the Django process doesn't hand over the private key:
-   ```bash
-   cd /home/MJGDev/production/StoneView/StoneView/Certificates
-   sudo chown root:root PrivateKey.key
-   sudo chmod 600 PrivateKey.key
-   chmod 644 OriginCertificate.pem
-   ```
-   The trade-off: the key travels with any backup or `scp -r` of the project tree, and `.gitignore` is a
-   convention rather than a guard against `git add -f`.
-3. Add a 443 server block with the same `location` blocks, plus `ssl_certificate` and
-   `ssl_certificate_key`, and turn the port 80 block into
-   `return 301 https://$host$request_uri;`.
-4. Set `DJANGO_HTTPS=1` in `.env` and `sudo systemctl restart stoneview`.
-5. Ramp HSTS. The toggle sets `SECURE_HSTS_SECONDS` straight to a year with
-   `SECURE_HSTS_INCLUDE_SUBDOMAINS` on, which tells browsers that **nothing** under the domain may be
-   reached over HTTP for 12 months — and you can't undo it for anyone who's already seen the header. If
-   there's a webmail host, an FTP endpoint or a legacy intranet box on a subdomain still serving HTTP,
-   lower it to `300` first, confirm HTTPS everywhere, then raise it.
-6. Leave `SECURE_HSTS_PRELOAD` off. Preloading submits the domain to the browser preload list, which is
-   effectively irreversible — removal takes months and only reaches users as they update their browsers.
-   It isn't a setting, it's a commitment.
+**How it fits together.** Port 443 on this server belongs to `stoneworks.mjgstone.com.au`, which is not
+served by nginx, so nginx cannot listen there. This site listens on **8443** instead, and a Cloudflare
+Origin Rule sends `www.mjgstone.com.au` to that port. Visitors only ever see
+`https://www.mjgstone.com.au`; stoneworks is not touched.
+
+```
+visitor ──https :443──> Cloudflare ──https :8443──> nginx ──> gunicorn socket ──> Django
+```
+
+The certificate in `StoneView/Certificates/` is a **Cloudflare Origin CA** pair for `mjgstone.com.au`
+and `*.mjgstone.com.au`, valid to October 2041. Only Cloudflare trusts it, so the DNS records must be
+proxied (orange cloud). The nginx site is in the repository at `StoneView/deploy/stoneview.nginx.conf`.
+
+Do the steps in this order. Nothing changes for visitors until step 5.
+
+### A.1 Put the certificate where only root can read the key
+
+The pair lives outside the project folder, in the system's certificate directories. The Django process
+runs as `MJGDev` and cannot read `/etc/ssl/private`, so a compromise of the website does not hand over
+the private key, and the key does not travel with a backup or copy of the project. nginx's master runs
+as root and reads it before dropping to `www-data`.
+
+Copy `OriginCertificate.pem` and `PrivateKey.key` to the server (they are in `.gitignore`, so they do
+not arrive with `git pull`), then from the folder they are in:
+
+```bash
+sudo install -o root -g root -m 600 PrivateKey.key /etc/ssl/private/mjgstone-origin.key
+sudo install -o root -g root -m 644 OriginCertificate.pem /etc/ssl/certs/mjgstone-origin.pem
+```
+
+Check that the two belong together; the fingerprints must be identical:
+
+```bash
+openssl x509 -in /etc/ssl/certs/mjgstone-origin.pem -noout -pubkey | openssl sha256
+sudo openssl pkey -in /etc/ssl/private/mjgstone-origin.key -pubout | openssl sha256
+```
+
+Once nginx is serving from these paths (A.2), remove the copy that was uploaded:
+`shred -u PrivateKey.key`. Leave alone any copy that stoneworks reads.
+
+### A.2 Install the nginx site
+
+```bash
+sudo cp /home/MJGDev/production/StoneView/StoneView/deploy/stoneview.nginx.conf /etc/nginx/sites-available/stoneview
+sudo ln -sf /etc/nginx/sites-available/stoneview /etc/nginx/sites-enabled/stoneview
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+This replaces the HTTP-only site from section 9. If `nginx -t` complains about `ssl_reject_handshake`,
+the nginx is older than 1.19.4: delete the first `server { ... }` block in the file and try again.
+
+### A.3 Open port 8443 to Cloudflare only
+
+Opening it to Cloudflare's ranges alone means nobody can reach the site around Cloudflare. The list is
+<https://www.cloudflare.com/ips/>:
+
+```bash
+for range in $(curl -s https://www.cloudflare.com/ips-v4; echo; curl -s https://www.cloudflare.com/ips-v6); do
+    sudo ufw allow proto tcp from "$range" to any port 8443 comment 'Cloudflare to StoneView'
+done
+sudo ufw status | grep 8443
+```
+
+If the server sits behind a cloud firewall as well (an Azure network security group, for example), add
+an inbound rule for TCP 8443 there too, from the same ranges.
+
+Check from the server itself that nginx answers with the right certificate:
+
+```bash
+curl -sk --resolve www.mjgstone.com.au:8443:127.0.0.1 https://www.mjgstone.com.au:8443/ -o /dev/null -w '%{http_code}\n'
+```
+
+`200` is what you want (a `301` to `https://` means `DJANGO_HTTPS` is already 1 and the forwarded
+scheme is not arriving).
+
+### A.4 Turn Django's HTTPS settings on
+
+In `.env`:
+
+```
+DJANGO_HTTPS=1
+```
+
+```bash
+sudo systemctl restart stoneview
+```
+
+This turns on the redirect to HTTPS, the `Secure` flag on cookies and a five-minute HSTS header.
+
+### A.5 Cloudflare
+
+In the Cloudflare dashboard for `mjgstone.com.au`:
+
+1. **DNS** — `www` and the bare domain point at this server and are **Proxied** (orange cloud).
+2. **SSL/TLS → Overview** — encryption mode **Full (strict)**. With "Flexible", Cloudflare would talk
+   to the server over plain HTTP on port 80 and never reach this site.
+3. **Rules → Origin Rules → Create rule**
+   - When incoming requests match: *Hostname* is in `www.mjgstone.com.au`, `mjgstone.com.au`
+   - Then: *Destination Port* → **Rewrite to** `8443`
+
+   The rule must name only these two hosts. `stoneworks.mjgstone.com.au` stays on 443.
+4. **SSL/TLS → Edge Certificates** — turn on **Always Use HTTPS**, so `http://` visitors are redirected
+   by Cloudflare. Nothing on the server needs to listen on port 80 for this site.
+
+### A.6 Verify
+
+- `https://www.mjgstone.com.au` opens with a padlock; `https://mjgstone.com.au` lands on the `www`
+  address; `http://www.mjgstone.com.au` is redirected to `https://`.
+- Sign in: the `mjg_customer` cookie is now `Secure`.
+- `https://stoneworks.mjgstone.com.au` still works exactly as before.
+- **Open one nonsense address, then look at the newest document in `security.incidents`. Its `ip` must
+  be your own public address** (compare with a "what is my IP" page). If it is a Cloudflare address
+  (`172.64.x.x`, `104.16.x.x`, `162.158.x.x` ...) the `real_ip` lines in the nginx site are not taking
+  effect, and the culprit blocking would shut out Cloudflare, and every visitor with it. Fix that
+  before anything else; `python manage.py unblock_ip` lists and clears wrong blocks.
+
+### A.7 Afterwards: HSTS
+
+HSTS tells browsers to refuse plain HTTP for the site, and it cannot be taken back from a browser that
+has already seen it. It starts at five minutes. After a week or so without trouble, raise it in `.env`
+and restart:
+
+```
+DJANGO_HSTS_SECONDS=31536000
+```
+
+`DJANGO_HSTS_SUBDOMAINS=1` extends it to **every** name under `mjgstone.com.au`, on any server. Leave
+it off unless every one of them (webmail, anything legacy) is served over HTTPS. Leave
+`SECURE_HSTS_PRELOAD` off altogether: preloading is effectively irreversible.
+
+### To go back
+
+Set `DJANGO_HTTPS=0`, restart `stoneview`, and disable the Origin Rule in Cloudflare.
 
 ---
 

@@ -210,8 +210,13 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SECURE_SSL_REDIRECT = HTTPS_ENABLED
 CSRF_COOKIE_SECURE = HTTPS_ENABLED
-SECURE_HSTS_SECONDS = 31536000 if HTTPS_ENABLED else 0
-SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS_ENABLED
+# How long browsers are told to refuse plain HTTP for the site. It cannot be taken back
+# from a browser that has seen it, so it starts at five minutes; raise DJANGO_HSTS_SECONDS
+# in .env (31536000 is a year) once HTTPS has been seen working
+SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_HSTS_SECONDS", "300")) if HTTPS_ENABLED else 0
+# Extends that to every name under mjgstone.com.au, whichever server it is on. Set to 1
+# only when all of them are served over HTTPS
+SECURE_HSTS_INCLUDE_SUBDOMAINS = HTTPS_ENABLED and os.environ.get("DJANGO_HSTS_SUBDOMAINS", "0") == "1"
 
 scheme = "https" if HTTPS_ENABLED else "http"
 CSRF_TRUSTED_ORIGINS = [f"{scheme}://{h}" for h in ALLOWED_HOSTS]
