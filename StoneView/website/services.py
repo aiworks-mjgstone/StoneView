@@ -388,18 +388,25 @@ class Services():
         return self.mappers.find_homepage_background()
 
     PICTURE_SIZES = {"large": MEDIA_LARGE, "hero": MEDIA_HERO}
+    # The picture beside the home page's About text, by its file name in the media folder
+    ABOUT_PICTURE = "2025-08-21_DNmwpntx4jS_1.jpg"
 
     def open_project_picture(self, file_name, size=None):
         """Starts downloading a picture for the public pages, or returns None.
 
         size is "large" for the galleries' full-screen view, "hero" for the
         home page's background, anything else for the small preview. Only
-        pictures that a saved project uses, and the home page's background,
-        are served, so visitors cannot reach the rest of the media folder.
+        pictures that a saved project uses, the home page's background and
+        its About picture are served, so visitors cannot reach the rest of
+        the media folder.
         """
         if not file_name:
             return None
-        if not self.mappers.is_project_picture(file_name) and file_name != self.mappers.find_homepage_background():
+        if (
+            file_name != self.ABOUT_PICTURE
+            and not self.mappers.is_project_picture(file_name)
+            and file_name != self.mappers.find_homepage_background()
+        ):
             return None
         if size in self.PICTURE_SIZES:
             return open_media_thumbnail(file_name, self.PICTURE_SIZES[size])
