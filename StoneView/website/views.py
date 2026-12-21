@@ -370,7 +370,10 @@ def request_quote(request):
 @csrf_exempt
 @never_cache
 def nice_try(request):
-    """Every address that is not listed in urls.py: records the attempt and shows the Nice Try page."""
+    """Every address that is not listed in urls.py.
+
+    A hacker script's probe (/wp-login.php, /.env, /api/...) is recorded and shown the Nice Try
+    page; any other miss, such as a mistyped or out-of-date link, is an ordinary "page not found"."""
     # /kitchens is /kitchens/ typed without its slash, not an attempt on an unlisted address
     if request.method in ("GET", "HEAD") and not request.path.endswith("/"):
         try:
@@ -381,15 +384,17 @@ def nice_try(request):
     handlers = Handlers()
     if handlers.is_routine_request(request):
         return HttpResponse(status=404)
-    try:
-        reported_at = handlers.report_incident(request)
-    except Exception:
-        logger.exception("Could not record the incident for %s %s", request.method, request.get_full_path())
-        reported_at = None
+    reported, reported_at = handlers.is_probe_request(request), None
+    if reported:
+        try:
+            reported_at = handlers.report_incident(request)
+        except Exception:
+            logger.exception("Could not record the incident for %s %s", request.method, request.get_full_path())
     return render(
         request,
         "nice_try.html",
         {
+            "reported": reported,
             "reported_at": reported_at,
             # Shown in the showroom's time; the record itself is kept in UTC
             "time_zone": settings.BUSINESS_TIME_ZONE,

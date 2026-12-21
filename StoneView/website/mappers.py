@@ -2,7 +2,6 @@ from bson import ObjectId
 from bson.errors import InvalidId
 from django.conf import settings
 from pymongo import ReturnDocument
-from pymongo.errors import DuplicateKeyError
 
 from .mongo import get_collection
 from .postgres import get_connection
@@ -142,53 +141,3 @@ class Mappers():
 
     def insert_incident(self, document):
         return get_collection(self.INCIDENTS, settings.MONGO_SECURITY_DATABASE).insert_one(document).inserted_id
-
-    def find_incidents(self, ip, since):
-        """The address's incidents after the given time, oldest first."""
-        return list(
-            get_collection(self.INCIDENTS, settings.MONGO_SECURITY_DATABASE)
-            .find({"ip": ip, "attempted_at": {"$gt": since}})
-            .sort("attempted_at", 1)
-        )
-
-    def index_incidents(self):
-        """Keeps counting one address's incidents quick however many are recorded."""
-        get_collection(self.INCIDENTS, settings.MONGO_SECURITY_DATABASE).create_index([("ip", 1), ("attempted_at", 1)])
-
-    # In the security database: one document per IP address that repeated the offence, with the
-    # address as its _id. While "blocked" is true every request from the address is refused
-    CULPRITS = "culprits"
-
-    def find_culprit(self, ip):
-        return get_collection(self.CULPRITS, settings.MONGO_SECURITY_DATABASE).find_one({"_id": ip})
-
-    def find_blocked_culprits(self):
-        return list(get_collection(self.CULPRITS, settings.MONGO_SECURITY_DATABASE).find({"blocked": True}).sort("blocked_at", 1))
-
-    def block_culprit(self, ip, document):
-        """Adds the address to the culprits, or blocks it again. False if it was blocked already."""
-        try:
-            get_collection(self.CULPRITS, settings.MONGO_SECURITY_DATABASE).update_one(
-                {"_id": ip, "blocked": {"$ne": True}},
-                {"$set": {**document, "blocked": True}, "$inc": {"times_blocked": 1}, "$unset": {"allowed_at": ""}},
-                upsert=True,
-            )
-        except DuplicateKeyError:
-            # Blocked a moment ago by another request from the same address
-            return False
-        return True
-
-    def refuse_culprit(self, ip, refused_at):
-        """Whether the address is blocked. If it is, the refused request is counted on its document."""
-        return get_collection(self.CULPRITS, settings.MONGO_SECURITY_DATABASE).find_one_and_update(
-            {"_id": ip, "blocked": True},
-            {"$inc": {"refused_requests": 1}, "$set": {"last_refused_at": refused_at}},
-            projection={"_id": 1},
-        ) is not None
-
-    def allow_culprit(self, ip, allowed_at):
-        """Lets a blocked address in again; its document stays as a record. False if it was not blocked."""
-        return get_collection(self.CULPRITS, settings.MONGO_SECURITY_DATABASE).update_one(
-            {"_id": ip, "blocked": True},
-            {"$set": {"blocked": False, "allowed_at": allowed_at}},
-        ).modified_count > 0

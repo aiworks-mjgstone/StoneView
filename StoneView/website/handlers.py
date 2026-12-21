@@ -1,8 +1,10 @@
 import base64
 import io
 import json
+import re
 from datetime import datetime
 from ipaddress import ip_address
+from urllib.parse import unquote
 
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
@@ -208,6 +210,46 @@ class Handlers():
     def is_routine_request(self, request):
         return request.path.startswith(self.ROUTINE_PATHS)
 
+    # What marks an unlisted address as a hacker script's, not a mistyped or out-of-date link.
+    # Only these are recorded as incidents; any other miss is an ordinary "page not found".
+    # Each is looked for in the address as asked for, query string included, in lower case.
+    PROBE_PATTERNS = re.compile(
+        "|".join((
+            # Files of software this site does not run, and files no visitor is ever sent to
+            r"\.(php\d?|phtml|asp|aspx|ashx|asmx|jsp|jspx|do|action|cgi|pl|cfm|sh|bash|exe|dll)(\b|$)",
+            r"\.(env|ini|conf|config|cfg|ya?ml|toml|sql|sqlite3?|db|bak|backup|old|orig|save|swp|log"
+            r"|pem|key|crt|p12|pfx|zip|rar|7z|tar|t?gz|bz2)(\b|$)",
+            # Hidden files and folders (/.env, /.git/config, /.aws/credentials)
+            r"/\.(?!well-known/)[a-z0-9_]",
+            # WordPress, database consoles, server panels and other well-known targets
+            r"/(wp-(admin|login|content|includes|json|config)|wordpress|xmlrpc|phpmyadmin|pma|myadmin|adminer"
+            r"|mysql|dbadmin|cgi-bin|vendor|phpunit|laravel|telescope|_ignition|_profiler|actuator|jolokia"
+            r"|solr|jenkins|manager/html|jmx-console|web-inf|meta-inf|server-status|server-info|hnap1|boaform"
+            r"|owa|ecp|autodiscover|remote/login|cpanel|webmail|plesk|console|druid|nacos|geoserver|struts"
+            r"|shell|webshell|backdoor|c99|r57|eval-stdin|debug|trace\.axd|elmah\.axd|aws|credentials"
+            r"|id_rsa|passwd|shadow|etc/|proc/self)(/|\b|$)",
+            # Administration and API addresses, which this site does not have
+            r"/(admin|administrator|admins?panel|manage|manager|management|dashboard|login|user/login"
+            r"|api|apis|rest|graphql|graphiql|swagger|openapi|api-docs|v[1-9])(/|\b|$)",
+            # Climbing out of the site's folders
+            r"\.\./|\.\.\\|%2e%2e|%252e|%00",
+            # Code and commands smuggled into the address
+            r"<script|javascript:|onerror=|union[\s+]+(all[\s+]+)?select|select[\s+].+[\s+]from|sleep\(|benchmark\("
+            r"|information_schema|\bor\b[\s+]+1=1|'[\s+]*or[\s+]*'|\$\{|jndi:|base64_decode|\beval\(|system\("
+            r"|\bcmd=|\bexec=|;\s*(cat|ls|id|wget|curl)\b|\|\s*(cat|ls|id|wget|curl)\b|php://|file://|data:text",
+        ))
+    )
+    # An unlisted address is only ever opened or submitted to by hand; anything else is a tool at work
+    VISITOR_METHODS = ("GET", "HEAD", "POST")
+
+    def is_probe_request(self, request):
+        """Whether a request for an unlisted address looks like a hacker script's probe."""
+        if request.method not in self.VISITOR_METHODS:
+            return True
+        asked = request.get_full_path()
+        # Looked at as sent and as it reads once decoded, so %2e%2e and ../ are both seen
+        return any(self.PROBE_PATTERNS.search(text.lower()) for text in (asked, unquote(asked)))
+
     @staticmethod
     def client_ip(request):
         """The visitor's IP address, or None if it cannot be read.
@@ -215,7 +257,7 @@ class Handlers():
         In production nginx passes requests on through a local socket, so the connection has
         no address of its own and the visitor's is in the X-Real-IP header, which nginx sets
         itself. The header is believed only then: on a direct connection anyone could write
-        another visitor's address in it and have them blocked."""
+        another visitor's address in it and have their attempts recorded against it."""
         address = request.META.get("REMOTE_ADDR") or ""
         try:
             local = not address or ip_address(address).is_loopback
@@ -227,16 +269,6 @@ class Handlers():
             return str(ip_address(address))
         except ValueError:
             return None
-
-    def is_blocked(self, request):
-        """Whether the request comes from an IP address in the culprits collection."""
-        return self.services.is_blocked(self.client_ip(request))
-
-    def blocked_culprits(self):
-        return self.services.blocked_culprits()
-
-    def allow_culprit(self, ip):
-        return self.services.allow_culprit(ip)
 
     def report_incident(self, request):
         """Records the unlisted address that was requested. Returns the time it was recorded at."""
