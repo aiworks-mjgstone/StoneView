@@ -48,8 +48,6 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    # Keep this first: an address in the culprits collection is refused before anything else runs
-    "website.middleware.CulpritMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -113,13 +111,10 @@ MONGO_URI = (
 MONGO_DATABASE = os.environ.get("MONGODATABASE", "stoneview")
 # The quoting system's database: one document per generated quote PDF
 MONGO_QUOTES_DATABASE = os.environ.get("MONGOQUOTESDATABASE", "quotes")
-# Requests for addresses the site does not have are recorded here, in the "incidents" collection
+# Requests that look like a hacker script's probe (Handlers.PROBE_PATTERNS) are recorded here,
+# in the "incidents" collection.
+# They are only recorded: no address is refused because of them
 MONGO_SECURITY_DATABASE = os.environ.get("MONGOSECURITYDATABASE", "security")
-# An IP address that asks for this many addresses the site does not have, within this many
-# minutes, is added to the security database's "culprits" collection and refused from then
-# on, until an administrator allows it again (manage.py unblock_ip)
-CULPRIT_ATTEMPTS = int(os.environ.get("CULPRIT_ATTEMPTS", "5"))
-CULPRIT_WINDOW_MINUTES = int(os.environ.get("CULPRIT_WINDOW_MINUTES", "60"))
 # StoneFlow's database: emails waiting to be sent are queued in its "email" collection
 MONGO_STONEFLOW_DATABASE = os.environ.get("MONGOSTONEFLOWDATABASE", "stoneflow")
 

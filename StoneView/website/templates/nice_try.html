@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nice Try | MJG Stone</title>
+<title>{% if reported %}Nice Try{% else %}Page not found{% endif %} | MJG Stone</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon.png' %}?v=2">
 <link rel="shortcut icon" href="{% static 'images/favicon.png' %}?v=2">
@@ -33,6 +33,7 @@
   <div class="wrap">
     <div class="card">
       <div class="popup-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3 8.1-7.5 9.5-4.5-1.4-7.5-4.9-7.5-9.5V6z"/><path d="M12 8.5v4.5M12 16v.5"/></svg></div>
+      {% if reported %}
       <p class="eyebrow">Security notice</p>
       <h1 id="nice-try-title">Nice <strong>try.</strong></h1>
       <p class="nice-try-lead">This incident is reported.</p>
@@ -41,6 +42,11 @@
         {% if reported_at %}<div><dt>Recorded</dt><dd>{{ reported_at|timezone:time_zone|date:"j F Y, g:i:s a T" }}</dd></div>{% endif %}
         <div><dt>Request</dt><dd>{{ method }} {{ attempted }}</dd></div>
       </dl>
+      {% else %}
+      <p class="eyebrow">Page not found</p>
+      <h1 id="nice-try-title">Page not <strong>found.</strong></h1>
+      <p>The address you requested is not part of this website. It may have moved, or the link may be out of date.</p>
+      {% endif %}
       <a class="btn solid" href="{% url 'home' %}">Return to the homepage</a>
     </div>
   </div>

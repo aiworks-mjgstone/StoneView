@@ -1,19 +1,15 @@
-from datetime import timedelta
 from unittest.mock import patch
 
-from django.test import RequestFactory, SimpleTestCase, override_settings
-from django.utils import timezone
+from django.test import RequestFactory, SimpleTestCase
 
 from .handlers import Handlers
-from .services import Services
 
 
 class FakeMappers:
-    """Stands in for MongoDB: the incidents and culprits are kept in memory."""
+    """Stands in for MongoDB: the incidents are kept in memory."""
 
     def __init__(self):
         self.incidents = []
-        self.culprits = {}
 
     def find_homepage_background(self):
         return None
@@ -21,33 +17,8 @@ class FakeMappers:
     def insert_incident(self, document):
         self.incidents.append(document)
 
-    def index_incidents(self):
-        pass
 
-    def find_incidents(self, ip, since):
-        return [i for i in self.incidents if i["ip"] == ip and i["attempted_at"] > since]
-
-    def find_culprit(self, ip):
-        return self.culprits.get(ip)
-
-    def block_culprit(self, ip, document):
-        if self.culprits.get(ip, {}).get("blocked"):
-            return False
-        self.culprits[ip] = {**self.culprits.get(ip, {}), **document, "blocked": True}
-        return True
-
-    def refuse_culprit(self, ip, refused_at):
-        return bool(self.culprits.get(ip, {}).get("blocked"))
-
-    def allow_culprit(self, ip, allowed_at):
-        if not self.culprits.get(ip, {}).get("blocked"):
-            return False
-        self.culprits[ip].update(blocked=False, allowed_at=allowed_at)
-        return True
-
-
-@override_settings(CULPRIT_ATTEMPTS=3, CULPRIT_WINDOW_MINUTES=60)
-class CulpritTests(SimpleTestCase):
+class IncidentTests(SimpleTestCase):
 
     def setUp(self):
         self.mappers = FakeMappers()
@@ -59,63 +30,76 @@ class CulpritTests(SimpleTestCase):
         # As nginx passes a request on: no address on the connection, the visitor's in X-Real-IP
         return self.client.get(path, REMOTE_ADDR="", HTTP_X_REAL_IP=ip)
 
-    def test_below_the_limit_is_not_blocked(self):
-        for _ in range(2):
+    def test_a_probe_is_recorded(self):
+        response = self.attempt(path="/wp-login.php?x=1")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "This incident is reported.", status_code=404)
+        (incident,) = self.mappers.incidents
+        self.assertEqual(incident["ip"], "203.0.113.7")
+        self.assertEqual(incident["method"], "GET")
+        self.assertEqual(incident["api_attempted"], "/wp-login.php?x=1")
+        self.assertIsNotNone(incident["attempted_at"])
+
+    def test_hacker_script_addresses_are_recorded(self):
+        probes = (
+            "/.env", "/.git/config", "/wp-admin/", "/wp-content/plugins/x/readme.txt", "/xmlrpc.php",
+            "/phpmyadmin/", "/admin/", "/administrator/index.php", "/api/v1/users", "/graphql",
+            "/swagger.json", "/actuator/health", "/cgi-bin/luci", "/vendor/phpunit/phpunit/src/Util/PHP/eval-stdin.php",
+            "/backup.zip", "/db.sql", "/config.yml", "/server-status", "/manage-gallery/", "/login",
+            "/index.aspx", "/shell.jsp", "/a/..%2f..%2fetc/passwd", "/x?file=../../etc/passwd",
+            "/search?q=<script>alert(1)</script>", "/item?id=1+union+select+1,2", "/x?a=${jndi:ldap://h/a}",
+            "/kitchens/x.php",
+        )
+        for path in probes:
+            with self.subTest(path=path):
+                before = len(self.mappers.incidents)
+                response = self.attempt(path=path)
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(len(self.mappers.incidents), before + 1)
+                self.assertContains(response, "This incident is reported.", status_code=404)
+
+    def test_unusual_methods_on_an_unlisted_address_are_recorded(self):
+        for method in ("put", "delete", "patch"):
+            with self.subTest(method=method):
+                before = len(self.mappers.incidents)
+                response = getattr(self.client, method)("/old-page/", REMOTE_ADDR="", HTTP_X_REAL_IP="203.0.113.7")
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(len(self.mappers.incidents), before + 1)
+
+    def test_an_ordinary_missing_page_is_not_recorded(self):
+        misses = (
+            "/about-us/", "/contact", "/products/granite-benchtops/", "/gallery/kitchens/2019/",
+            "/kitchen/", "/services/restoration", "/brochure.pdf", "/images/old-photo.jpg",
+            "/blog/caring-for-marble?utm_source=newsletter", "/quote/", "/stone-selection-guide",
+            "/designs/v-groove-edges", "/restaurant-fitouts/", "/apiary-stone/",
+        )
+        for path in misses:
+            with self.subTest(path=path):
+                response = self.attempt(path=path)
+                self.assertEqual(response.status_code, 404)
+                self.assertContains(response, "Page not", status_code=404)
+                self.assertNotContains(response, "incident", status_code=404)
+        self.assertEqual(self.mappers.incidents, [])
+
+    def test_repeated_probes_are_recorded_but_never_refused(self):
+        for _ in range(20):
             self.assertEqual(self.attempt().status_code, 404)
-        self.assertEqual(self.mappers.culprits, {})
+        self.assertEqual(len(self.mappers.incidents), 20)
+        # The same address still gets the site's real pages
+        for path in ("/", "/signin/", "/track-order/"):
+            self.assertEqual(self.attempt(path=path).status_code, 200)
+
+    def test_real_pages_and_routine_requests_are_not_recorded(self):
         self.assertEqual(self.attempt(path="/").status_code, 200)
+        self.assertEqual(self.attempt(path="/robots.txt").status_code, 404)
+        # Typed without its slash: sent on to the real page
+        self.assertEqual(self.attempt(path="/kitchens").status_code, 301)
+        self.assertEqual(self.mappers.incidents, [])
 
-    def test_reaching_the_limit_blocks_every_address(self):
-        for _ in range(3):
-            self.assertEqual(self.attempt().status_code, 404)
-        culprit = self.mappers.culprits["203.0.113.7"]
-        self.assertTrue(culprit["blocked"])
-        self.assertIn("3 requests", culprit["offense"])
-        self.assertIsNotNone(culprit["blocked_at"])
-        self.assertEqual(len(culprit["attempts"]), 3)
-        for path in ("/", "/signin/", "/wp-login.php"):
-            response = self.attempt(path=path)
-            self.assertEqual(response.status_code, 403)
-            self.assertEqual(response.content, b"")
-        # Refused requests are not recorded as further incidents
-        self.assertEqual(len(self.mappers.incidents), 3)
-
-    def test_other_visitors_are_not_affected(self):
-        for _ in range(3):
-            self.attempt()
-        self.assertEqual(self.attempt(ip="198.51.100.20", path="/").status_code, 200)
-
-    def test_old_attempts_are_not_counted(self):
-        for _ in range(3):
-            self.attempt()
-        self.mappers.culprits.clear()
-        for incident in self.mappers.incidents:
-            incident["attempted_at"] -= timedelta(minutes=61)
-        self.attempt()
-        self.assertEqual(self.mappers.culprits, {})
-
-    def test_allowed_again_starts_from_a_clean_count(self):
-        for _ in range(3):
-            self.attempt()
-        self.assertTrue(Services().allow_culprit("203.0.113.7"))
-        self.assertEqual(self.attempt(path="/").status_code, 200)
-        # One more attempt is not enough to be blocked again...
-        self.assertEqual(self.attempt().status_code, 404)
-        self.assertFalse(self.mappers.culprits["203.0.113.7"]["blocked"])
-        # ...but repeating the offence is
-        self.attempt()
-        self.attempt()
-        self.assertEqual(self.attempt(path="/").status_code, 403)
-
-    def test_this_machine_is_never_blocked(self):
-        for _ in range(5):
-            self.client.get("/wp-login.php", REMOTE_ADDR="127.0.0.1")
-        self.assertEqual(self.mappers.culprits, {})
-
-    def test_site_stays_open_when_the_check_fails(self):
-        with patch.object(FakeMappers, "refuse_culprit", side_effect=RuntimeError("MongoDB is down")):
-            with self.assertLogs("website.middleware", level="ERROR"):
-                self.assertEqual(self.attempt(path="/signin/").status_code, 200)
+    def test_the_page_still_opens_when_the_record_cannot_be_saved(self):
+        with patch.object(FakeMappers, "insert_incident", side_effect=RuntimeError("MongoDB is down")):
+            with self.assertLogs("website.views", level="ERROR"):
+                self.assertEqual(self.attempt().status_code, 404)
 
 
 class ClientIpTests(SimpleTestCase):

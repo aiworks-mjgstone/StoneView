@@ -37,7 +37,8 @@ urlpatterns = [
     # keep their styling when the site runs without nginx and with DJANGO_DEBUG=0,
     # and so those requests are not recorded as incidents by the catch-all below
     re_path(r"^static/(?P<path>.*)$", serve_static, {"insecure": True}),
-    # Keep this last. Every address not listed above is recorded in the
-    # security database (incidents collection) and answered with the Nice Try page
+    # Keep this last. Every address not listed above is answered here: a hacker script's
+    # probe is recorded in the security database (incidents collection) and shown the
+    # Nice Try page, anything else gets an ordinary "page not found"
     re_path(r"^.*$", views.nice_try, name="nice_try"),
 ]
