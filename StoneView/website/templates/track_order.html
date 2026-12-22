@@ -42,7 +42,7 @@
     <div class="card rv">
       <p class="eyebrow"></p>
       <h1 id="track-title">Track your <strong>MJG Stone order.</strong></h1>
-      <p>Enter your email and phone number to check on your quote, your template booking and your install date.</p>
+      <p>Enter your email, phone number and quote ID to check on your quote, your template booking and your install date.</p>
       <form id="track-form" method="post" action="{% url 'customer_dashboard' %}" novalidate>
         {% csrf_token %}
         <div class="field">
@@ -52,6 +52,10 @@
         <div class="field">
           <label for="to-phone">Phone number</label>
           <input id="to-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required>
+        </div>
+        <div class="field">
+          <label for="to-quote">Quote ID</label>
+          <input id="to-quote" name="quote_id" type="text" inputmode="numeric" autocomplete="off" required>
         </div>
         <button class="btn solid" type="submit">Track My Order</button>
         <div class="toast{% for message in messages %}{% if 'track-error' in message.tags %} show{% endif %}{% endfor %}" id="track-toast" role="status" aria-live="polite">{% for message in messages %}{% if 'track-error' in message.tags %}{{ message }}{% endif %}{% endfor %}</div>
