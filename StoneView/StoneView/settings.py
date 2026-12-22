@@ -66,6 +66,7 @@ TEMPLATES = [
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.messages.context_processors.messages",
+                "website.context.seo",
             ],
         },
     },
@@ -131,6 +132,8 @@ BUSINESS_NAME = "MJG Stone"
 BUSINESS_EMAIL = "sales@mjgstone.com.au"
 BUSINESS_PHONE = "+61 7 5503 1288"
 BUSINESS_WEBSITE = os.environ.get("BUSINESS_WEBSITE", "https://mjgstone.com.au")
+# The one address search engines are told each page lives at (canonical links, sitemap.xml)
+SITE_URL = os.environ.get("SITE_URL", "https://www.mjgstone.com.au").rstrip("/")
 
 # SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
 SHAREPOINT_URL = os.environ["SHAREPOINT_URL"].strip().rstrip("/")
