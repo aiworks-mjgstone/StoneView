@@ -37,15 +37,6 @@
   // quote form (front-end only; wire to your mail handler or WordPress form endpoint)
   var form=document.getElementById('quote-form'),toast=document.getElementById('toast');
   if(!form)return;
-  // file upload: keep to 5 files of 10 MB each
-  var files=document.getElementById('f-files'),fnote=document.getElementById('f-files-note');
-  if(files){var fhint=fnote.textContent;files.addEventListener('change',function(){
-    var list=Array.prototype.slice.call(files.files),big=list.filter(function(f){return f.size>10*1024*1024;}),msg='';
-    if(list.length>5)msg='Please choose 5 files or fewer.';
-    else if(big.length)msg=big[0].name+' is larger than 10 MB. Please choose a smaller file.';
-    if(msg){files.value='';fnote.textContent=msg;fnote.classList.add('bad');}
-    else{fnote.classList.remove('bad');fnote.textContent=list.length?list.map(function(f){return f.name;}).join(', '):fhint;}
-  });}
   // preselect the project type when arriving from a link such as quote.html?project=Bathroom%20vanity
   var want=new URLSearchParams(location.search).get('project');
   if(want)Array.prototype.forEach.call(form.project.options,function(o){if(o.text===want)o.selected=true;});

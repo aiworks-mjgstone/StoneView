@@ -45,7 +45,7 @@ class Handlers():
     def request_quote(self, request, data=None):
         if data is None:
             data = self.read_quote_form(request)
-        return self.services.create_quote_request(data, request.FILES.getlist("files"))
+        return self.services.create_quote_request(data)
 
     def read_track_form(self, request):
         """Collects the track-order form fields."""
