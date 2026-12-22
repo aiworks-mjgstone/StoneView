@@ -1,11 +1,13 @@
+import json
 import logging
 
-from . import security_token
+from . import pages, security_token
 from .handlers import Handlers
 from django.conf import settings
 from django.contrib import messages
 from django.http import Http404, HttpResponse, JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect, render
+from django.utils.safestring import mark_safe
 from django.urls import Resolver404, resolve
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.cache import never_cache
@@ -25,6 +27,60 @@ def home(request):
         logger.exception("Could not load the home page background")
         background = None
     return render(request, "homepage.html", {"background": background})
+
+
+def products(request):
+    return render(request, "products.html", {"page": "products", "brands": pages.STONE_BRANDS})
+
+
+def about_us(request):
+    return render(request, "about.html", {"page": "about"})
+
+
+def faq(request):
+    """The FAQ's page. The questions are also given to search engines as FAQPage data."""
+    structured = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": item["question"], "acceptedAnswer": {"@type": "Answer", "text": item["answer"]}}
+            for group in pages.FAQ_GROUPS
+            for item in group["questions"]
+        ],
+    }
+    # "<" is written as an escape so the data can never close its own <script> element
+    structured = mark_safe(json.dumps(structured).replace("<", "\\u003c"))
+    return render(request, "faq.html", {"page": "faq", "groups": pages.FAQ_GROUPS, "structured": structured})
+
+
+def old_address(request, *groups, to):
+    """An address of the previous website that has no page of its own any more: sent on for good.
+
+    A hacker script's attempt under one of those addresses (/kitchens/x.php) is still answered as one."""
+    if request.method not in ("GET", "HEAD") or Handlers().is_probe_request(request):
+        return nice_try(request)
+    return redirect(to, permanent=True)
+
+
+@require_GET
+def sitemap(request):
+    """sitemap.xml: the pages search engines are invited to list."""
+    urls = "".join(f"<url><loc>{pages.absolute(path)}</loc></url>" for path in pages.SITEMAP_PATHS)
+    return HttpResponse(
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+        content_type="application/xml",
+    )
+
+
+@require_GET
+def robots(request):
+    """robots.txt: everything public may be listed; the signed-in pages are of no use to a search engine."""
+    return HttpResponse(
+        "User-agent: *\nAllow: /\nDisallow: /customer-dashboard/\nDisallow: /signin/\n\n"
+        f"Sitemap: {pages.absolute('/sitemap.xml')}\n",
+        content_type="text/plain",
+    )
 
 
 def signin(request):
@@ -181,7 +237,13 @@ def gallery(request, section):
     return render(
         request,
         "gallery.html",
-        {"section": section, "gallery": GALLERIES[section], "projects": projects, "unavailable": unavailable},
+        {
+            "section": section,
+            "gallery": GALLERIES[section],
+            "copy": pages.GALLERY_COPY[section],
+            "projects": projects,
+            "unavailable": unavailable,
+        },
     )
 
 
@@ -377,7 +439,7 @@ def nice_try(request):
     # /kitchens is /kitchens/ typed without its slash, not an attempt on an unlisted address
     if request.method in ("GET", "HEAD") and not request.path.endswith("/"):
         try:
-            if resolve(request.path + "/").func is not nice_try:
+            if resolve(request.path + "/").func not in (nice_try, old_address):
                 return redirect(request.path + "/" + ("?" + request.META["QUERY_STRING"] if request.META.get("QUERY_STRING") else ""), permanent=True)
         except Resolver404:
             pass

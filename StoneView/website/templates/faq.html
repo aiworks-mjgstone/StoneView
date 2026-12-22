@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAQ's | Stone Bench Tops: Quartz, Marble &amp; Granite | MJG Stone</title>
+<link rel="icon" type="image/png" sizes="192x192" href="{% static 'images/favicon.png' %}?v=2">
+<link rel="shortcut icon" href="{% static 'images/favicon.png' %}?v=2">
+<link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+<meta name="description" content="Answers to common questions about quartz, marble and granite bench tops: sealing, cutting, outdoor use and the difference between marble and granite.">
+<link rel="canonical" href="{{ canonical_url }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MJG Stone">
+<meta property="og:title" content="FAQ's | Stone Bench Tops: Quartz, Marble &amp; Granite | MJG Stone">
+<meta property="og:description" content="Answers to common questions about quartz, marble and granite bench tops: sealing, cutting, outdoor use and the difference between marble and granite.">
+<meta property="og:url" content="{{ canonical_url }}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&family=Open+Sans:wght@300;400;500;600&display=swap">
+<link rel="stylesheet" href="{% static 'css/style.css' %}?v=12">
+<script type="application/ld+json">{{ structured }}</script>
+</head>
+<body id="top" class="info-page">
+<div class="grid-bg" aria-hidden="true"></div>
+<div class="cursor-light" aria-hidden="true"></div>
+
+{% include "partials/nav.html" %}
+
+<main>
+<section class="page-hero" aria-labelledby="page-title">
+  <img src="{% static 'images/slide3.jpg' %}" alt="">
+  <div class="wrap">
+    <p class="eyebrow">Frequently asked questions</p>
+    <h1 id="page-title">FAQ's: stone <strong>bench tops.</strong></h1>
+    <p>Common questions about quartz and natural stone bench tops, answered by our team.</p>
+  </div>
+</section>
+
+<section class="sec info" aria-label="Frequently asked questions">
+  <div class="wrap">
+    {% for group in groups %}
+    <div class="prose faq rv">
+      <h2>{{ group.title }}</h2>
+      {% for item in group.questions %}
+      <details{% if forloop.parentloop.first and forloop.first %} open{% endif %}>
+        <summary><h3>{{ item.question }}</h3></summary>
+        <p>{{ item.answer }}</p>
+      </details>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    <div class="card projects-cta rv">
+      <h2>Still have <strong>a question?</strong></h2>
+      <p>Tell us about your project and we will reply within one business day.</p>
+      <div class="hero-actions">
+        <a class="btn solid" href="{% url 'home' %}#contact">Request a quote</a>
+        <a class="btn" href="tel:+61755031288">Call +61 7 5503 1288</a>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+
+{% include "partials/footer.html" %}
+
+<script src="{% static 'js/main.js' %}?v=3"></script>
+</body>
+</html>

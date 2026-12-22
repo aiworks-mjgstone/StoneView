@@ -1,0 +1,24 @@
+{% load static %}
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="{% url 'home' %}" aria-label="MJG Stone home">
+      <img src="{% static 'images/logo-light.png' %}" alt="" width="58" height="58">
+      <span class="word">MJG Stone<small>Stone Benchtops, Gold Coast</small></span>
+    </a>
+    <nav aria-label="Primary">
+      <ul class="menu" id="menu">
+        <li><a href="{% url 'home' %}">Home</a></li>
+        <li><a href="{% url 'products' %}"{% if page == 'products' %} aria-current="page"{% endif %}>Stone Products</a></li>
+        <li><a href="{% url 'kitchens' %}"{% if section == 'kitchen' %} aria-current="page"{% endif %}>Kitchens</a></li>
+        <li><a href="{% url 'bathrooms' %}"{% if section == 'bathroom' %} aria-current="page"{% endif %}>Bathrooms</a></li>
+        <li><a href="{% url 'about_us' %}"{% if page == 'about' %} aria-current="page"{% endif %}>About Us</a></li>
+        <li><a href="{% url 'faq' %}"{% if page == 'faq' %} aria-current="page"{% endif %}>FAQ's</a></li>
+        <li><a href="{% url 'home' %}#contact">Contact</a></li>
+        <li class="menu-cta"><a href="{% url 'track_order' %}">Track My Order</a></li>
+        <li class="menu-cta"><a href="{% url 'home' %}#contact">Request a quote</a></li>
+      </ul>
+    </nav>
+    <a class="btn" href="{% url 'home' %}#contact">Request a quote</a>
+    <button class="burger" id="burger" aria-expanded="false" aria-controls="menu">Menu<span></span><span></span><span></span></button>
+  </div>
+</header>

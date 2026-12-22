@@ -68,9 +68,8 @@ class IncidentTests(SimpleTestCase):
 
     def test_an_ordinary_missing_page_is_not_recorded(self):
         misses = (
-            "/about-us/", "/contact", "/products/granite-benchtops/", "/gallery/kitchens/2019/",
-            "/kitchen/", "/services/restoration", "/brochure.pdf", "/images/old-photo.jpg",
-            "/blog/caring-for-marble?utm_source=newsletter", "/quote/", "/stone-selection-guide",
+            "/our-team/", "/enquiry", "/kitchen/", "/services/restoration", "/brochure.pdf",
+            "/images/old-photo.jpg", "/news/caring-for-marble?utm_source=newsletter", "/quote/", "/stone-selection-guide",
             "/designs/v-groove-edges", "/restaurant-fitouts/", "/apiary-stone/",
         )
         for path in misses:
@@ -91,9 +90,37 @@ class IncidentTests(SimpleTestCase):
 
     def test_real_pages_and_routine_requests_are_not_recorded(self):
         self.assertEqual(self.attempt(path="/").status_code, 200)
-        self.assertEqual(self.attempt(path="/robots.txt").status_code, 404)
+        self.assertEqual(self.attempt(path="/robots.txt").status_code, 200)
+        self.assertEqual(self.attempt(path="/browserconfig.xml").status_code, 404)
         # Typed without its slash: sent on to the real page
         self.assertEqual(self.attempt(path="/kitchens").status_code, 301)
+        self.assertEqual(self.mappers.incidents, [])
+
+    def test_the_previous_websites_pages_are_kept(self):
+        for path in ("/products/", "/about-us/", "/faq-s/"):
+            with self.subTest(path=path):
+                response = self.attempt(path=path)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, f'<link rel="canonical" href="https://www.mjgstone.com.au{path}">')
+        self.assertContains(self.attempt(path="/faq-s/"), '"@type": "FAQPage"')
+        self.assertContains(self.attempt(path="/sitemap.xml"), "<loc>https://www.mjgstone.com.au/faq-s/</loc>")
+        self.assertEqual(self.mappers.incidents, [])
+
+    def test_the_previous_websites_other_addresses_lead_to_the_closest_page(self):
+        moved = {
+            "/contact/": "/#contact", "/contact": "/#contact", "/about-us/about-page/": "/about-us/",
+            "/products/granite-benchtops/": "/products/", "/quartz-and-natural-stone-bench-tops/": "/products/",
+            "/floors/": "/products/", "/stone/current-available-granite/": "/products/",
+            "/faq-items/what-is-granite/": "/faq-s/", "/faq_category/quartz-bench-tops/": "/faq-s/",
+            "/blog/caring-for-marble?utm_source=newsletter": "/faq-s/", "/a-brief-guide-to-stone-sealing/": "/faq-s/",
+            "/gallery/kitchens/2019/": "/kitchens/", "/bathrooms/broom1-2/": "/bathrooms/",
+            "/terms-and-conditions/": "/", "/shop/page/2/": "/",
+        }
+        for path, to in moved.items():
+            with self.subTest(path=path):
+                response = self.attempt(path=path)
+                self.assertEqual(response.status_code, 301)
+                self.assertEqual(response["Location"], to)
         self.assertEqual(self.mappers.incidents, [])
 
     def test_the_page_still_opens_when_the_record_cannot_be_saved(self):
