@@ -15,7 +15,7 @@ from reportlab.pdfgen import canvas
 from .mappers import Mappers
 from .sharepoint import (
     MEDIA_HERO, MEDIA_LARGE, approved_location, list_generated_quotes, list_media_images, open_file, open_media_thumbnail,
-    upload_approved_quote, upload_quote_files,
+    upload_approved_quote,
 )
 
 logger = logging.getLogger(__name__)
@@ -53,7 +53,6 @@ Thank you for your quote request. This email confirms that we have received it.
 Request details
 Reference number: {reference}
 Submitted on: {date}
-Files received: {files}
 
 Our team will review your request and get back to you with a quote within {reply_time}. If we need any further information, we will contact you at this email address.
 
@@ -75,7 +74,6 @@ Reference number: {reference}
 Customer: {customer}
 Contact: {email} | {phone}
 Submitted on: {submitted}
-Files uploaded: {files}
 
 {review}
 
@@ -87,29 +85,17 @@ class Services():
     def __init__(self):
         self.mappers = Mappers()
 
-    def create_quote_request(self, data, files=None):
-        # Uploaded files are stored in SharePoint, in a folder named after the
-        # customer's email; MongoDB keeps only their links
-        data["files"] = []
-        data["upload_failed"] = False
-        if files:
-            try:
-                data["files"] = upload_quote_files(data["email"], files)
-            except Exception:
-                # Keep the quote request even if SharePoint is unavailable
-                logger.exception("SharePoint upload failed for quote request from %s", data["email"])
-                data["upload_failed"] = True
+    def create_quote_request(self, data):
         data["created_at"] = timezone.now()
         data["reference"] = self._new_reference()
         request_id = self.mappers.insert_quote_request(data)
-        file_names = [file.name for file in files or []]
         try:
-            self._queue_quote_confirmation(data, file_names)
+            self._queue_quote_confirmation(data)
         except Exception:
             # The request is saved; only its confirmation email is missing
             logger.exception("Could not queue the confirmation email for quote request %s", data["reference"])
         try:
-            self._notify_staff_of_quote_request(data, file_names)
+            self._notify_staff_of_quote_request(data)
         except Exception:
             logger.exception("Could not notify staff of quote request %s", data["reference"])
         return request_id
@@ -120,20 +106,11 @@ class Services():
         day = f"{self.today():%Y%m%d}"
         return f"QR-{day}-{self.mappers.next_quote_request_number(day):03d}"
 
-    def _notify_staff_of_quote_request(self, data, file_names):
+    def _notify_staff_of_quote_request(self, data):
         """Adds a notification about the quote request, one per member of staff, to StoneFlow's
         notifications collection. viewed is False until that person has seen it."""
         submitted = data["created_at"].astimezone(ZoneInfo(settings.BUSINESS_TIME_ZONE))
-        if data["upload_failed"]:
-            files = "The customer's files could not be saved; please ask for them again."
-        else:
-            files = ", ".join(file_names) or "None"
-        # There is no page for a quote request yet; its files are in the customer's SharePoint
-        # folder, which is the address of any one of them without the file name
-        folder = data["files"][0].rsplit("/", 1)[0] if data["files"] else ""
-        review = f"Please review the request and prepare a quote: {folder}" if folder else (
-            "Please review the request and prepare a quote."
-        )
+        review = "Please review the request and prepare a quote."
         submitted_text = f"{submitted:%-d %B %Y, %-I:%M %p}"
         self.mappers.insert_notifications([
             {
@@ -149,10 +126,10 @@ class Services():
                     {"label": "Email", "value": data["email"]},
                     {"label": "Phone", "value": data["phone"]},
                     {"label": "Submitted", "value": submitted_text},
-                    {"label": "Files", "value": files},
                 ],
-                "link": folder,
-                "link_label": "Open customer files" if folder else "",
+                # There is no page for a quote request yet
+                "link": "",
+                "link_label": "",
                 # The same, as a message in full
                 "notification": QUOTE_NOTIFICATION.format(
                     staff=staff,
@@ -161,7 +138,6 @@ class Services():
                     email=data["email"],
                     phone=data["phone"],
                     submitted=submitted_text,
-                    files=files,
                     review=review,
                     sender=settings.NOTIFICATION_SENDER,
                 ),
@@ -171,20 +147,15 @@ class Services():
             for staff, user in settings.QUOTE_NOTIFY_STAFF.items()
         ])
 
-    def _queue_quote_confirmation(self, data, file_names):
+    def _queue_quote_confirmation(self, data):
         """Queues the email confirming a quote request in StoneFlow's email collection.
 
         StoneFlow sends it: sent is False until it has.
         """
-        if data["upload_failed"]:
-            files = f"We could not save your files. Please email them to {settings.BUSINESS_EMAIL}."
-        else:
-            files = ", ".join(file_names) or "None"
         body = QUOTE_CONFIRMATION.format(
             name=data["name"],
             reference=data["reference"],
             date=f"{self.today():%-d %B %Y}",
-            files=files,
             reply_time=settings.QUOTE_REPLY_TIME,
             email=settings.BUSINESS_EMAIL,
             phone=settings.BUSINESS_PHONE,

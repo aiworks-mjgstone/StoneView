@@ -195,7 +195,7 @@
     </div>
     <div class="card rv">
 
-      <form id="quote-form" method="post" enctype="multipart/form-data" action="{% url 'request_quote' %}">
+      <form id="quote-form" method="post" action="{% url 'request_quote' %}">
         {% csrf_token %}
         <div class="row2">
           <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
@@ -210,10 +210,6 @@
             <input id="f-material" name="material" type="text" placeholder="e.g. Marble, granite, or not sure yet"></div>
         </div>
         <div class="field"><label for="f-msg">Tell us about the project</label><textarea id="f-msg" name="message" placeholder="Approximate dimensions, timing, anything else we should know."></textarea></div>
-        <div class="field"><label for="f-files">Plans or photos <span class="opt">(optional)</span></label>
-          <input id="f-files" name="files" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.heic,.dwg,image/*,application/pdf" aria-describedby="f-files-note">
-          <p class="file-note" id="f-files-note">PDF, JPG, PNG or DWG. Up to 5 files, 10 MB each.</p>
-        </div>
         <p class="form-note">We reply within one business day. Your details are only used to prepare your quote.</p>
         <button class="btn solid" type="submit">Request a quote</button>
         <div class="toast" id="toast" role="status"></div>
@@ -257,6 +253,6 @@
   <form method="dialog"><button class="btn" autofocus>Close</button></form>
 </dialog>
 {% endif %}{% endfor %}
-<script src="{% static 'js/homepage.js' %}?v=2"></script>
+<script src="{% static 'js/homepage.js' %}?v=3"></script>
 </body>
 </html>

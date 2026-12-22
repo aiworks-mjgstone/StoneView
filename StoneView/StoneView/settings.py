@@ -133,16 +133,11 @@ BUSINESS_PHONE = "+61 7 5503 1288"
 BUSINESS_WEBSITE = os.environ.get("BUSINESS_WEBSITE", "https://mjgstone.com.au")
 
 # SharePoint (accessed through Microsoft Graph, see website/sharepoint.py)
-# Files attached to a quote request are stored in
-# <SHAREPOINT_URL>/<SHAREPOINT_LIBRARY>/<SHAREPOINT_QUOTE_FOLDER>/<customer email>/
 SHAREPOINT_URL = os.environ["SHAREPOINT_URL"].strip().rstrip("/")
 SHAREPOINT_TENANT_ID = os.environ["TENANT_ID"].strip()
 SHAREPOINT_CLIENT_ID = os.environ["CLIENT_ID"].strip()
 SHAREPOINT_CLIENT_SECRET = os.environ["SECRET_VALUE"].strip()
 SHAREPOINT_LIBRARY = os.environ.get("SHAREPOINT_LIBRARY", "AI Works")
-SHAREPOINT_QUOTE_FOLDER = os.environ.get(
-    "SHAREPOINT_QUOTE_FOLDER", "Website-Quote-Requests"
-)
 # Finished quote PDFs are stored by the quoting system in
 # <SHAREPOINT_LIBRARY>/<this folder>/<customer name> - <customer id>/<quote name>_<quote id>_rev<n>.pdf
 SHAREPOINT_GENERATED_QUOTES_FOLDER = os.environ.get(
@@ -185,6 +180,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+
+# The site takes no file uploads: any file sent with a form is read and thrown away,
+# never held in memory or written to disk
+FILE_UPLOAD_HANDLERS = []
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/

@@ -63,46 +63,6 @@ def _get_drive_id():
     raise LookupError(f"SharePoint library '{settings.SHAREPOINT_LIBRARY}' was not found")
 
 
-def _safe_name(name, fallback):
-    """Removes the characters SharePoint does not allow in file and folder names."""
-    name = re.sub(r'["*:<>?/\\|#%~]', "_", name or "").strip(" .")
-    return name or fallback
-
-
-def _ensure_folder(drive_id, parent_path, name):
-    """Creates the folder if it does not exist yet."""
-    response = requests.post(
-        f"{GRAPH}/drives/{drive_id}/root:/{quote(parent_path)}:/children",
-        headers=_headers(),
-        json={"name": name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail"},
-        timeout=TIMEOUT,
-    )
-    # 409 means the folder is already there
-    if response.status_code != 409:
-        response.raise_for_status()
-
-
-def upload_quote_files(email, files):
-    """Uploads the files into <quote folder>/<customer email>/ and returns their SharePoint links."""
-    drive_id = _get_drive_id()
-    folder = _safe_name(email.strip().lower(), "unknown-email")
-    _ensure_folder(drive_id, settings.SHAREPOINT_QUOTE_FOLDER, folder)
-
-    links = []
-    for file in files:
-        path = f"{settings.SHAREPOINT_QUOTE_FOLDER}/{folder}/{_safe_name(file.name, 'upload')}"
-        response = requests.put(
-            f"{GRAPH}/drives/{drive_id}/root:/{quote(path)}:/content",
-            params={"@microsoft.graph.conflictBehavior": "rename"},
-            headers={**_headers(), "Content-Type": file.content_type or "application/octet-stream"},
-            data=file.read(),
-            timeout=120,
-        )
-        response.raise_for_status()
-        links.append(response.json()["webUrl"])
-    return links
-
-
 # Generated quote PDFs are named <quote name>_<quote id>_rev<revision>.pdf
 # The signed copy of an accepted quote is saved beside it with this prefix
 APPROVED_PREFIX = "approved-"
