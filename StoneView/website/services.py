@@ -215,10 +215,10 @@ class Services():
             return entered[-9:] == stored[-9:]
         return entered == stored
 
-    def find_customer(self, email, phone):
-        """Returns the customer whose email and phone both match, or None."""
+    def find_customer(self, email, phone, quote_id):
+        """Returns the customer whose email and phone both match and who owns the quote, or None."""
         for customer in self.mappers.find_customers_by_email(email):
-            if self._same_phone(phone, customer["phone"]):
+            if self._same_phone(phone, customer["phone"]) and self.mappers.find_quote(customer["customer_id"], quote_id):
                 return customer
         return None
 

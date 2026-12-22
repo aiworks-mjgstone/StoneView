@@ -52,13 +52,20 @@ class Handlers():
         return {
             "email": request.POST.get("email", "").strip(),
             "phone": request.POST.get("phone", "").strip(),
+            "quote_id": self._quote_id(request.POST.get("quote_id", "")),
         }
 
+    @staticmethod
+    def _quote_id(entered):
+        """The quote number as typed ("1042" or "#1042"), or None when it is not one."""
+        match = re.fullmatch(r"#?\s*(\d{1,9})", entered.strip())
+        return int(match.group(1)) if match else None
+
     def find_customer(self, data):
-        """Returns the customer matching the form's email and phone, or None."""
-        if not data["email"] or not data["phone"]:
+        """Returns the customer matching the form's email, phone and quote ID, or None."""
+        if not data["email"] or not data["phone"] or data["quote_id"] is None:
             return None
-        return self.services.find_customer(data["email"], data["phone"])
+        return self.services.find_customer(data["email"], data["phone"], data["quote_id"])
 
     def customer_quotes(self, customer):
         """Returns (quotes, pdfs_unavailable) for the signed-in customer."""

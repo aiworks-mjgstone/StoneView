@@ -306,7 +306,7 @@ def signout(request):
 
 
 def track_order_signin(request):
-    """Track-order form: finds the customer in PostgreSQL by email and phone,
+    """Track-order form: finds the customer in PostgreSQL by email, phone and quote ID,
     signs them in and sends them to their dashboard."""
     handlers = Handlers()
     data = handlers.read_track_form(request)
@@ -323,7 +323,7 @@ def track_order_signin(request):
     if customer is None:
         messages.error(
             request,
-            "We could not find an order with that email and phone number. Please check them and try again.",
+            "We could not find an order with that email, phone number and quote ID. Please check them and try again.",
             extra_tags="track-error",
         )
         return redirect("track_order")
